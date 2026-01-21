@@ -25,7 +25,6 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // [중요] content_main이 아니라 activity_main을 로드해야 사이드바가 보입니다.
         setContentView(R.layout.activity_main)
 
         db = FirebaseFirestore.getInstance()
@@ -35,10 +34,7 @@ class MainActivity : AppCompatActivity() {
         val toolbar = findViewById<androidx.appcompat.widget.Toolbar>(R.id.toolbar)
         val navView = findViewById<NavigationView>(R.id.nav_view)
 
-        // 툴바를 액션바로 설정
         setSupportActionBar(toolbar)
-
-        // 줄 3개 버튼(햄버거 아이콘) 생성 및 설정
         val toggle = ActionBarDrawerToggle(
             this, drawerLayout, toolbar,
             R.string.navigation_drawer_open,
@@ -46,33 +42,29 @@ class MainActivity : AppCompatActivity() {
         )
         drawerLayout.addDrawerListener(toggle)
         toggle.syncState()
-
-        // 아이콘 색상을 흰색으로 변경 (초록색 배경 대비)
         toolbar.navigationIcon?.setTint(android.graphics.Color.WHITE)
         // ------------------------------------
 
-        // --- 2. 기존 뷰 연결 (content_main 내부에 있는 뷰들) ---
+        // --- 2. 기존 뷰 연결 ---
         calendarView = findViewById(R.id.calendarView)
         val dateText = findViewById<TextView>(R.id.dateText)
         val emptyText = findViewById<TextView>(R.id.emptyText)
         val recyclerView = findViewById<RecyclerView>(R.id.todoRecyclerView)
         val addBtn = findViewById<FloatingActionButton>(R.id.addTodoBtn)
 
-        // 리사이클러뷰 설정
         recyclerView.layoutManager = LinearLayoutManager(this)
         adapter = TodoAdapter(currentTodoList) { clickedItem ->
             updateTodoInFirestore(clickedItem)
+            updateCalendarDots() // 체크 시 캘린더 점 갱신
         }
         recyclerView.adapter = adapter
 
-        // 캘린더 날짜 변경 리스너
         calendarView.setOnDateChangedListener { _, date, _ ->
             selectedDate = String.format("%04d-%02d-%02d", date.year, date.month, date.day)
             dateText.text = "${date.month}월 ${date.day}일"
             fetchTodosFromFirestore(recyclerView, emptyText)
         }
 
-        // 추가 버튼 클릭 리스너
         addBtn.setOnClickListener {
             if (selectedDate.isNotEmpty()) {
                 showAddTodoDialog(recyclerView, emptyText)
@@ -84,7 +76,7 @@ class MainActivity : AppCompatActivity() {
         updateCalendarDots()
     }
 
-    // [Firestore] 데이터 불러오기
+    // Firestore에서 해당 날짜의 할 일 가져오기
     private fun fetchTodosFromFirestore(recyclerView: RecyclerView, emptyText: TextView) {
         db.collection("todos")
             .whereEqualTo("date", selectedDate)
@@ -103,7 +95,6 @@ class MainActivity : AppCompatActivity() {
             }
     }
 
-    // [Firestore] 체크박스 상태 업데이트
     private fun updateTodoInFirestore(item: TodoItem) {
         if (item.id.isEmpty()) {
             Log.e("Firestore", "ID가 없어 업데이트할 수 없습니다.")
@@ -130,7 +121,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // [다이얼로그] 할 일 추가 창 띄우기
     private fun showAddTodoDialog(recyclerView: RecyclerView, emptyText: TextView) {
         val view = layoutInflater.inflate(R.layout.dialog_add_todo, null)
         val editTodo = view.findViewById<EditText>(R.id.editTodo)
@@ -206,15 +196,19 @@ class MainActivity : AppCompatActivity() {
             }
     }
 
-    // 캘린더 점 표시 업데이트
-    private fun updateCalendarDots() {
+    // 캘린더 점 표시 (할 일 단위)
+    fun updateCalendarDots() {
         if (!::db.isInitialized) return
 
         db.collection("todos").get().addOnSuccessListener { result ->
             calendarView.removeDecorators()
 
             val allItems = result.toObjects(TodoItem::class.java)
-            val grouped = allItems.groupBy { it.date } // 날짜별 그룹화
+
+            // done=false인 항목만 표시 → 체크한 할 일 점 사라짐
+            val pendingItems = allItems.filter { !it.isDone }
+
+            val grouped = pendingItems.groupBy { it.date }
 
             grouped.forEach { (date, todos) ->
                 try {
@@ -225,20 +219,12 @@ class MainActivity : AppCompatActivity() {
                         parts[2].toInt()
                     )
 
-                    // 할일 카테고리 색을 리스트로
                     val colors = todos.map { it.categoryColor }
-
-                    // 날짜별 점 데코레이터 추가
                     calendarView.addDecorator(TodoDecorator(setOf(calendarDay), colors))
                 } catch (e: Exception) {
-                    android.util.Log.e("Calendar", "날짜 변환 오류: $date")
+                    Log.e("Calendar", "날짜 변환 오류: $date")
                 }
             }
-
-            // 날짜 글씨 색을 검정색으로 통일
-            calendarView.setWeekDayTextAppearance(android.R.style.TextAppearance_Material_Body1)
-            calendarView.setDateTextAppearance(android.R.style.TextAppearance_Material_Body1)
         }
     }
-
 }
