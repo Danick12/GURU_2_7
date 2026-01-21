@@ -2,15 +2,19 @@ package com.android.diaryapp
 
 import android.os.Bundle
 import android.util.Log
+import android.view.View
 import android.widget.*
 import androidx.appcompat.app.ActionBarDrawerToggle
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.constraintlayout.widget.ConstraintLayout
+import androidx.core.widget.NestedScrollView
 import androidx.drawerlayout.widget.DrawerLayout
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.navigation.NavigationView
+import com.google.android.material.tabs.TabLayout
 import com.google.firebase.firestore.FirebaseFirestore
 import com.prolificinteractive.materialcalendarview.CalendarDay
 import com.prolificinteractive.materialcalendarview.MaterialCalendarView
@@ -28,6 +32,35 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
 
         db = FirebaseFirestore.getInstance()
+
+        // 뷰 찾기
+        val tabLayout = findViewById<TabLayout>(R.id.tabLayout)
+        val selectDate = findViewById<android.widget.TextView>(R.id.dateText)
+        val layoutSchedule = findViewById<ConstraintLayout>(R.id.layoutSchedule)
+        val layoutDiary = findViewById<NestedScrollView>(R.id.layoutDiary)
+
+        // 탭 생성
+        tabLayout.addTab(tabLayout.newTab().setText("일정"))
+        tabLayout.addTab(tabLayout.newTab().setText("일기"))
+
+        // 탭 선택 리스너 설정
+        tabLayout.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+            override fun onTabSelected(tab: TabLayout.Tab?) {
+                if (tab?.position == 0) { // [일정 탭] 선택 시
+                    calendarView.visibility = View.VISIBLE   // 캘린더 나타남
+                    selectDate.visibility = View.VISIBLE     // 날짜 텍스트 나타남
+                    layoutSchedule.visibility = View.VISIBLE // 일정 리스트 나타남
+                    layoutDiary.visibility = View.GONE       // 일기 입력창 숨김
+                } else { // [일기 탭] 선택 시
+                    calendarView.visibility = View.GONE      // 핵심: 캘린더를 숨겨야 탭이 올라갑니다!
+                    selectDate.visibility = View.GONE        // 날짜 텍스트 숨김
+                    layoutSchedule.visibility = View.GONE    // 일정 리스트 숨김
+                    layoutDiary.visibility = View.VISIBLE    // 일기 입력창 나타남
+                }
+            }
+            override fun onTabUnselected(tab: TabLayout.Tab?) {}
+            override fun onTabReselected(tab: TabLayout.Tab?) {}
+        })
 
         // --- 1. 사이드바 및 상단 툴바 설정 ---
         val drawerLayout = findViewById<DrawerLayout>(R.id.drawer_layout)
