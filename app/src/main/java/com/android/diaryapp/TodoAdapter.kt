@@ -41,7 +41,7 @@ class TodoAdapter(
         holder.checkBox.setOnCheckedChangeListener { _, isChecked ->
             item.isDone = isChecked
             updateStrikeThrough(holder.title, isChecked)
-            onCheckedChange(item) // Firestore 업데이트 + MainActivity updateCalendarDots 호출
+            onCheckedChange(item) // Firestore 업데이트 + 캘린더 점 갱신
         }
     }
 

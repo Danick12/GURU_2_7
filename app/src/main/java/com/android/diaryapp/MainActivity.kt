@@ -196,7 +196,7 @@ class MainActivity : AppCompatActivity() {
             }
     }
 
-    // 캘린더 점 표시 (할 일 단위)
+    // 캘린더 점 표시 (할 일 단위, 최대 3개)
     fun updateCalendarDots() {
         if (!::db.isInitialized) return
 
@@ -204,10 +204,7 @@ class MainActivity : AppCompatActivity() {
             calendarView.removeDecorators()
 
             val allItems = result.toObjects(TodoItem::class.java)
-
-            // done=false인 항목만 표시 → 체크한 할 일 점 사라짐
-            val pendingItems = allItems.filter { !it.isDone }
-
+            val pendingItems = allItems.filter { !it.isDone } // 완료되지 않은 것만 표시
             val grouped = pendingItems.groupBy { it.date }
 
             grouped.forEach { (date, todos) ->
@@ -219,7 +216,7 @@ class MainActivity : AppCompatActivity() {
                         parts[2].toInt()
                     )
 
-                    val colors = todos.map { it.categoryColor }
+                    val colors = todos.map { it.categoryColor }.take(3) // 최대 3개 점
                     calendarView.addDecorator(TodoDecorator(setOf(calendarDay), colors))
                 } catch (e: Exception) {
                     Log.e("Calendar", "날짜 변환 오류: $date")
