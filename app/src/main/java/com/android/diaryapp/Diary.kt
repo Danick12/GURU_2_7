@@ -2,6 +2,7 @@ package com.android.diaryapp
 
 data class Diary(
     val userId: String = "",
+    val title: String = "",
     val content: String = "",
     val weather: String = "",
     val imageUrl: String = "", // GPT가 생성한 이미지 URL 저장 위치

@@ -21,7 +21,7 @@ import com.prolificinteractive.materialcalendarview.MaterialCalendarView
 
 class MainActivity : AppCompatActivity() {
 
-    private lateinit var db: FirebaseFirestore
+    private lateinit var db: FirebaseFirestore // Firebase 인스턴스
     private val currentTodoList = mutableListOf<TodoItem>()
     private lateinit var adapter: TodoAdapter
     private lateinit var calendarView: MaterialCalendarView
@@ -107,6 +107,47 @@ class MainActivity : AppCompatActivity() {
         }
 
         updateCalendarDots()
+
+        // 일기 탭과 Firebase 연결
+        val etDiaryTitle = findViewById<EditText>(R.id.etDiaryTitle)
+        val etDiaryContent = findViewById<EditText>(R.id.etDiaryContent)
+        val btnSaveDiary = findViewById<Button>(R.id.btnSaveDiary)
+
+        // 저장 버튼 클릭 리스너
+        btnSaveDiary.setOnClickListener {
+            val title = etDiaryTitle.text.toString()
+            val content = etDiaryContent.text.toString()
+
+            if (title.isEmpty() || content.isEmpty()) {
+                Toast.makeText(this, "제목과 내용을 입력해주세요.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+
+            // 회원가입 화면 만들어지면 변경할 필요 有
+            // Diary.kt 구조에 맞춰 임시 사용자 ID로 데이터 객체 생성
+            val diaryData = hashMapOf(
+                "userId" to "guest_user", // 임시 ID
+                "title" to title,
+                "content" to content,
+                "weather" to "Sunny", // 임시 값
+                "imageUrl" to "",
+                "gptComment" to "",
+                "timestamp" to com.google.firebase.Timestamp.now()
+            )
+
+            // Firestore "diaries" 컬렉션에 저장
+            db.collection("diaries")
+                .add(diaryData)
+                .addOnSuccessListener {
+                    Toast.makeText(this, "일기가 성공적으로 저장되었습니다!", Toast.LENGTH_SHORT).show()
+                    // 저장 후 입력창 초기화
+                    etDiaryTitle.setText("")
+                    etDiaryContent.setText("")
+                }
+                .addOnFailureListener { e ->
+                    Toast.makeText(this, "저장 실패: ${e.message}", Toast.LENGTH_SHORT).show()
+                }
+        }
     }
 
     // Firestore에서 해당 날짜의 할 일 가져오기
@@ -233,8 +274,6 @@ class MainActivity : AppCompatActivity() {
             .setNegativeButton("취소", null)
             .show()
     }
-
-
 
     private fun saveTodoToFirestore(
         item: TodoItem,
