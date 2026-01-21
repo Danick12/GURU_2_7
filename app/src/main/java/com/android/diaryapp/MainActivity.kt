@@ -128,6 +128,28 @@ class MainActivity : AppCompatActivity() {
         val categorySpinner = view.findViewById<Spinner>(R.id.categorySpinner)
         val editCategory = view.findViewById<EditText>(R.id.editCategory)
 
+        // EditText 클릭 시 NumberPicker 다이얼로그
+        editTime.isFocusable = false
+        editTime.setOnClickListener {
+            val dialogView = layoutInflater.inflate(R.layout.dialog_time_picker, null)
+            val hourPicker = dialogView.findViewById<NumberPicker>(R.id.hourPicker)
+            val minutePicker = dialogView.findViewById<NumberPicker>(R.id.minutePicker)
+
+            hourPicker.minValue = 0
+            hourPicker.maxValue = 23
+            minutePicker.minValue = 0
+            minutePicker.maxValue = 59
+
+            android.app.AlertDialog.Builder(this)
+                .setTitle("시간 선택")
+                .setView(dialogView)
+                .setPositiveButton("확인") { _, _ ->
+                    editTime.setText(String.format("%02d:%02d", hourPicker.value, minutePicker.value))
+                }
+                .setNegativeButton("취소", null)
+                .show()
+        }
+
         val categories = mutableListOf("업무", "공부", "운동", "기타")
         val spinnerAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, categories)
         spinnerAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
@@ -153,7 +175,7 @@ class MainActivity : AppCompatActivity() {
             .setView(view)
             .setPositiveButton("추가") { _, _ ->
                 val todo = editTodo.text.toString()
-                val time = editTime.text.toString()
+                val time = editTime.text.toString() // NumberPicker로 선택된 시간
                 val selectedCategory = categorySpinner.selectedItem.toString()
                 val category = if (selectedCategory == "기타") editCategory.text.toString()
                     .ifEmpty { "기타" } else selectedCategory
@@ -178,6 +200,8 @@ class MainActivity : AppCompatActivity() {
             .setNegativeButton("취소", null)
             .show()
     }
+
+
 
     private fun saveTodoToFirestore(
         item: TodoItem,
