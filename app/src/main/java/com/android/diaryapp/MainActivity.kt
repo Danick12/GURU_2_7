@@ -144,10 +144,17 @@ class MainActivity : AppCompatActivity() {
         categorySpinner.adapter = spinnerAdapter
 
         categorySpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: AdapterView<*>, view: android.view.View, position: Int, id: Long) {
+            override fun onItemSelected(
+                parent: AdapterView<*>,
+                view: android.view.View,
+                position: Int,
+                id: Long
+            ) {
                 val selected = parent.getItemAtPosition(position).toString()
-                editCategory.visibility = if (selected == "기타") android.view.View.VISIBLE else android.view.View.GONE
+                editCategory.visibility =
+                    if (selected == "기타") android.view.View.VISIBLE else android.view.View.GONE
             }
+
             override fun onNothingSelected(parent: AdapterView<*>) {}
         }
 
@@ -158,7 +165,8 @@ class MainActivity : AppCompatActivity() {
                 val todo = editTodo.text.toString()
                 val time = editTime.text.toString()
                 val selectedCategory = categorySpinner.selectedItem.toString()
-                val category = if (selectedCategory == "기타") editCategory.text.toString().ifEmpty { "기타" } else selectedCategory
+                val category = if (selectedCategory == "기타") editCategory.text.toString()
+                    .ifEmpty { "기타" } else selectedCategory
 
                 val color = when (category) {
                     "업무" -> 0xFFE53935.toInt()
@@ -181,7 +189,11 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun saveTodoToFirestore(item: TodoItem, recyclerView: RecyclerView, emptyText: TextView) {
+    private fun saveTodoToFirestore(
+        item: TodoItem,
+        recyclerView: RecyclerView,
+        emptyText: TextView
+    ) {
         db.collection("todos")
             .add(item)
             .addOnSuccessListener {
@@ -200,20 +212,33 @@ class MainActivity : AppCompatActivity() {
 
         db.collection("todos").get().addOnSuccessListener { result ->
             calendarView.removeDecorators()
+
             val allItems = result.toObjects(TodoItem::class.java)
-            val grouped = allItems.groupBy { it.date }
+            val grouped = allItems.groupBy { it.date } // 날짜별 그룹화
 
             grouped.forEach { (date, todos) ->
-                val parts = date.split("-")
                 try {
-                    val calendarDay = CalendarDay.from(parts[0].toInt(), parts[1].toInt(), parts[2].toInt())
-                    todos.forEach { todo ->
-                        calendarView.addDecorator(TodoDecorator(setOf(calendarDay), todo.categoryColor))
-                    }
+                    val parts = date.split("-")
+                    val calendarDay = CalendarDay.from(
+                        parts[0].toInt(),
+                        parts[1].toInt(),
+                        parts[2].toInt()
+                    )
+
+                    // 할일 카테고리 색을 리스트로
+                    val colors = todos.map { it.categoryColor }
+
+                    // 날짜별 점 데코레이터 추가
+                    calendarView.addDecorator(TodoDecorator(setOf(calendarDay), colors))
                 } catch (e: Exception) {
-                    Log.e("Calendar", "날짜 변환 오류: $date")
+                    android.util.Log.e("Calendar", "날짜 변환 오류: $date")
                 }
             }
+
+            // 날짜 글씨 색을 검정색으로 통일
+            calendarView.setWeekDayTextAppearance(android.R.style.TextAppearance_Material_Body1)
+            calendarView.setDateTextAppearance(android.R.style.TextAppearance_Material_Body1)
         }
     }
+
 }
