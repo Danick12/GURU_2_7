@@ -16,6 +16,8 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // 아래 줄을 꼭 추가해야 캘린더 라이브러리를 가져올 수 있습니다!
+        maven { url = uri("https://jitpack.io") }
     }
 }
 
