@@ -3,7 +3,15 @@ package com.android.diaryapp
 import android.os.Bundle
 import android.util.Log
 import android.view.View
-import android.widget.*
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
+import android.widget.Button
+import android.widget.EditText
+import android.widget.ImageView
+import android.widget.NumberPicker
+import android.widget.Spinner
+import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.ActionBarDrawerToggle
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -25,19 +33,33 @@ class MainActivity : AppCompatActivity() {
     private val currentTodoList = mutableListOf<TodoItem>()
     private lateinit var adapter: TodoAdapter
     private lateinit var calendarView: MaterialCalendarView
-    private var selectedDate: String = ""
+    private var selectedDate: String = "" // 현재 선택된 날짜 저장용
+
+    // 일기 관련 뷰를 전역 변수로 선언하여 loadDiary 함수에서도 접근 가능하게 합니다.
+    private lateinit var etDiaryTitle: EditText
+    private lateinit var etDiaryContent: EditText
+    private lateinit var btnSaveDiary: Button
+    private lateinit var ivDiaryImage: ImageView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
         db = FirebaseFirestore.getInstance()
+        val rv = findViewById<RecyclerView>(R.id.todoRecyclerView)
+        val tvEmpty = findViewById<TextView>(R.id.emptyText)
 
         // 뷰 찾기
         val tabLayout = findViewById<TabLayout>(R.id.tabLayout)
         val selectDate = findViewById<android.widget.TextView>(R.id.dateText)
         val layoutSchedule = findViewById<ConstraintLayout>(R.id.layoutSchedule)
         val layoutDiary = findViewById<NestedScrollView>(R.id.layoutDiary)
+
+        // 일기 관련 뷰 연결
+        etDiaryTitle = findViewById(R.id.etDiaryTitle)
+        etDiaryContent = findViewById(R.id.etDiaryContent)
+        btnSaveDiary = findViewById(R.id.btnSaveDiary)
+        ivDiaryImage = findViewById(R.id.ivDiaryImage)
 
         // 탭 생성
         tabLayout.addTab(tabLayout.newTab().setText("일정"))
@@ -51,6 +73,7 @@ class MainActivity : AppCompatActivity() {
                     selectDate.visibility = View.VISIBLE     // 날짜 텍스트 나타남
                     layoutSchedule.visibility = View.VISIBLE // 일정 리스트 나타남
                     layoutDiary.visibility = View.GONE       // 일기 입력창 숨김
+
                 } else { // [일기 탭] 선택 시
                     calendarView.visibility = View.GONE      // 핵심: 캘린더를 숨겨야 탭이 올라갑니다!
                     selectDate.visibility = View.GONE        // 날짜 텍스트 숨김
@@ -92,10 +115,16 @@ class MainActivity : AppCompatActivity() {
         }
         recyclerView.adapter = adapter
 
+        // 캘린더 날짜 변경 리스너
         calendarView.setOnDateChangedListener { _, date, _ ->
+            // month는 0부터 시작하므로 +1이 필요할 수 있습니다 (라이브러리 버전에 따라 확인 필요)
             selectedDate = String.format("%04d-%02d-%02d", date.year, date.month, date.day)
+            // 선택한 날짜 텍스트 업데이트
             dateText.text = "${date.month}월 ${date.day}일"
+
+            // 날짜가 바뀔 때마다 일정과 일기를 동시에 불러옵니다.
             fetchTodosFromFirestore(recyclerView, emptyText)
+            loadDiary(selectedDate) // 저장된 일기 가져오기
         }
 
         addBtn.setOnClickListener {
@@ -108,46 +137,73 @@ class MainActivity : AppCompatActivity() {
 
         updateCalendarDots()
 
-        // 일기 탭과 Firebase 연결
-        val etDiaryTitle = findViewById<EditText>(R.id.etDiaryTitle)
-        val etDiaryContent = findViewById<EditText>(R.id.etDiaryContent)
-        val btnSaveDiary = findViewById<Button>(R.id.btnSaveDiary)
-
         // 저장 버튼 클릭 리스너
         btnSaveDiary.setOnClickListener {
             val title = etDiaryTitle.text.toString()
             val content = etDiaryContent.text.toString()
 
+            if (selectedDate.isEmpty()) {
+                Toast.makeText(this, "날짜를 먼저 선택해주세요.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
             if (title.isEmpty() || content.isEmpty()) {
                 Toast.makeText(this, "제목과 내용을 입력해주세요.", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
 
-            // 회원가입 화면 만들어지면 변경할 필요 有
+            // 회원가입 화면 만들어지면 변경할 필요 있음
             // Diary.kt 구조에 맞춰 임시 사용자 ID로 데이터 객체 생성
             val diaryData = hashMapOf(
                 "userId" to "guest_user", // 임시 ID
                 "title" to title,
                 "content" to content,
                 "weather" to "Sunny", // 임시 값
-                "imageUrl" to "",
+                "imageUrl" to "", // 이미지 경로
                 "gptComment" to "",
                 "timestamp" to com.google.firebase.Timestamp.now()
             )
 
             // Firestore "diaries" 컬렉션에 저장
-            db.collection("diaries")
-                .add(diaryData)
+            // .document(selectedDate)를 사용하여 하루에 하나의 일기만 저장되도록 덮어쓰기 설정
+            db.collection("diaries").document(selectedDate)
+                .set(diaryData)
                 .addOnSuccessListener {
                     Toast.makeText(this, "일기가 성공적으로 저장되었습니다!", Toast.LENGTH_SHORT).show()
-                    // 저장 후 입력창 초기화
-                    etDiaryTitle.setText("")
-                    etDiaryContent.setText("")
                 }
                 .addOnFailureListener { e ->
                     Toast.makeText(this, "저장 실패: ${e.message}", Toast.LENGTH_SHORT).show()
                 }
         }
+    }
+
+    // 날짜 클릭 시 저장된 일기 불러오는 함수
+    private fun loadDiary(date: String) {
+        val ivDiaryImage = findViewById<ImageView>(R.id.ivDiaryImage) // 이미지뷰 참조
+
+        db.collection("diaries").document(date).get()
+            .addOnSuccessListener { document ->
+                if (document != null && document.exists()) {
+                    // 데이터가 있으면 채워넣기 (조회 모드)
+                    etDiaryTitle.setText(document.getString("title"))
+                    etDiaryContent.setText(document.getString("content"))
+
+                    // 이미지가 있다면 보이기 (제목과 글 사이 이미지 뷰 from 제미나이 API)
+                    val imgUrl = document.getString("imageUrl")
+                    if (!imgUrl.isNullOrEmpty()) {
+                        ivDiaryImage.visibility = View.VISIBLE
+                    } else {
+                        ivDiaryImage.visibility = View.GONE
+                    }
+                } else {
+                    // 데이터가 없으면 초기화 (작성 모드)
+                    etDiaryTitle.setText("")
+                    etDiaryContent.setText("")
+                    ivDiaryImage.visibility = View.GONE
+                }
+            }
+            .addOnFailureListener { e ->
+                Log.e("Firestore", "일기 불러오기 실패", e)
+            }
     }
 
     // Firestore에서 해당 날짜의 할 일 가져오기
@@ -240,7 +296,6 @@ class MainActivity : AppCompatActivity() {
                 editCategory.visibility =
                     if (selected == "기타") android.view.View.VISIBLE else android.view.View.GONE
             }
-
             override fun onNothingSelected(parent: AdapterView<*>) {}
         }
 
@@ -249,7 +304,7 @@ class MainActivity : AppCompatActivity() {
             .setView(view)
             .setPositiveButton("추가") { _, _ ->
                 val todo = editTodo.text.toString()
-                val time = editTime.text.toString() // NumberPicker로 선택된 시간
+                val time = editTime.text.toString() // NumberPicker 로 선택된 시간
                 val selectedCategory = categorySpinner.selectedItem.toString()
                 val category = if (selectedCategory == "기타") editCategory.text.toString()
                     .ifEmpty { "기타" } else selectedCategory
@@ -268,7 +323,6 @@ class MainActivity : AppCompatActivity() {
                     category = category,
                     categoryColor = color
                 )
-
                 saveTodoToFirestore(item, recyclerView, emptyText)
             }
             .setNegativeButton("취소", null)
