@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:showIn="navigation_view">
+
+    <group android:checkableBehavior="single">
+<!--        <item-->
+<!--            android:id="@+id/nav_calendar"-->
+<!--            android:icon="@android:drawable/ic_menu_today"-->
+<!--            android:title="달력 보기"/>-->
+
+<!--        <item-->
+<!--            android:id="@+id/nav_login"-->
+<!--            android:icon="@android:drawable/ic_menu_info_details"-->
+<!--            android:title="구글 로그인" />-->
+        <item
+            android:id="@+id/nav_description"
+            android:icon="@android:drawable/ic_menu_help"
+            android:title="앱 설명" />
+    </group>
+
+</menu>
