@@ -44,6 +44,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var etDiaryContent: EditText
     private lateinit var btnSaveDiary: Button
     private lateinit var ivDiaryImage: ImageView
+    private lateinit var btnWeather: Button
+    private lateinit var layoutEditDeleteDiary: LinearLayout
+    private lateinit var btnUpdateDiary: Button
+    private lateinit var btnDeleteDiary: Button
+    private var selectedWeather: String = "" // 날씨 저장용 변수
 
     // --- UI 컴포넌트 (로그인/사이드바) ---
     private lateinit var auth: FirebaseAuth
@@ -198,6 +203,30 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnSaveDiary.setOnClickListener { saveDiary() }
+
+        // 뷰 연결
+        btnWeather = findViewById(R.id.btnWeather)
+        layoutEditDeleteDiary = findViewById(R.id.layoutEditDeleteDiary)
+        btnUpdateDiary = findViewById(R.id.btnUpdateDiary)
+        btnDeleteDiary = findViewById(R.id.btnDeleteDiary)
+
+        // 1. 날씨 이모지 선택
+        btnWeather.setOnClickListener {
+            val emojis = arrayOf("☀️ 맑음", "☁️ 흐림", "🌧️ 비", "❄️ 눈")
+            AlertDialog.Builder(this)
+                .setTitle("오늘의 날씨 선택")
+                .setItems(emojis) { _, which ->
+                    selectedWeather = emojis[which].split(" ")[0] // 이모지만 추출
+                    btnWeather.text = "날씨 $selectedWeather"
+                }
+                .show()
+        }
+
+        // 2. 수정 버튼 클릭
+        btnUpdateDiary.setOnClickListener { saveDiary(isUpdate = true) }
+
+        // 3. 삭제 버튼 클릭
+        btnDeleteDiary.setOnClickListener { deleteDiary() }
     }
 
     // --- [중요] 병합 및 수정된 단 하나의 updateAuthUI 함수 ---
@@ -388,36 +417,39 @@ class MainActivity : AppCompatActivity() {
     private fun loadDiary(date: String) {
         val user = auth.currentUser ?: return
 
-        // 경로 변경: users -> uid -> user_diaries -> document(날짜)
         db.collection("users").document(user.uid)
             .collection("user_diaries").document(date)
             .get()
             .addOnSuccessListener { document ->
                 if (document != null && document.exists()) {
+                    // 일기가 있을 때: 수정/삭제 모드
                     etDiaryTitle.setText(document.getString("title"))
                     etDiaryContent.setText(document.getString("content"))
-                    val imgUrl = document.getString("imageUrl")
-                    ivDiaryImage.visibility = if (!imgUrl.isNullOrEmpty()) View.VISIBLE else View.GONE
+                    selectedWeather = document.getString("weather") ?: ""
+                    btnWeather.text = if (selectedWeather.isEmpty()) "날씨 정보" else "날씨 $selectedWeather"
+
+                    btnSaveDiary.visibility = View.GONE
+                    layoutEditDeleteDiary.visibility = View.VISIBLE
                 } else {
-                    // 해당 날짜에 일기가 없는 경우 초기화
+                    // 일기가 없을 때: 신규 작성 모드
                     etDiaryTitle.setText("")
                     etDiaryContent.setText("")
-                    ivDiaryImage.visibility = View.GONE
+                    selectedWeather = ""
+                    btnWeather.text = "날씨 정보"
+
+                    btnSaveDiary.visibility = View.VISIBLE
+                    layoutEditDeleteDiary.visibility = View.GONE
                 }
-            }
-            .addOnFailureListener { e ->
-                Log.e("DiaryError", "일기 로드 실패: ${e.message}")
             }
     }
 
-    private fun saveDiary() {
+    private fun saveDiary(isUpdate: Boolean = false) {
         val user = auth.currentUser ?: return
         val title = etDiaryTitle.text.toString()
         val content = etDiaryContent.text.toString()
 
-        // 1. 조건 검사 로그 추가
-        if (selectedDate.isEmpty() || title.isEmpty() || content.isEmpty()) {
-            Toast.makeText(this@MainActivity, "제목과 내용을 입력해주세요.", Toast.LENGTH_SHORT).show()
+        if (title.isEmpty() || content.isEmpty()) {
+            Toast.makeText(this, "제목과 내용을 입력해주세요.", Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -425,22 +457,37 @@ class MainActivity : AppCompatActivity() {
             "userId" to user.uid,
             "title" to title,
             "content" to content,
+            "weather" to selectedWeather, // 날씨 추가
             "timestamp" to com.google.firebase.Timestamp.now()
         )
 
-        // 2. 경로: users -> {uid} -> user_diaries (독립 컬렉션)
         db.collection("users").document(user.uid)
             .collection("user_diaries").document(selectedDate)
             .set(diaryData)
             .addOnSuccessListener {
-                // 성공 로그와 토스트 확인
-                Log.d("DiarySave", "저장 성공!")
-                Toast.makeText(this@MainActivity, "일기가 저장되었습니다!", Toast.LENGTH_SHORT).show()
+                val msg = if (isUpdate) "일기가 수정되었습니다!" else "일기가 저장되었습니다!"
+                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+                loadDiary(selectedDate) // 버튼 상태 갱신
             }
-            .addOnFailureListener { e ->
-                Log.e("DiarySave", "저장 실패: ${e.message}")
-                Toast.makeText(this@MainActivity, "저장 실패: ${e.message}", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun deleteDiary() {
+        val user = auth.currentUser ?: return
+
+        AlertDialog.Builder(this)
+            .setTitle("일기 삭제")
+            .setMessage("오늘의 일기를 삭제하시겠습니까?")
+            .setPositiveButton("삭제") { _, _ ->
+                db.collection("users").document(user.uid)
+                    .collection("user_diaries").document(selectedDate)
+                    .delete()
+                    .addOnSuccessListener {
+                        Toast.makeText(this, "삭제되었습니다.", Toast.LENGTH_SHORT).show()
+                        loadDiary(selectedDate) // 초기화 상태로 복구
+                    }
             }
+            .setNegativeButton("취소", null)
+            .show()
     }
 
     private fun refreshUI(recyclerView: RecyclerView, emptyText: TextView) {
