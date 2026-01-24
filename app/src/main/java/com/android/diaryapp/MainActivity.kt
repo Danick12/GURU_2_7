@@ -37,6 +37,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var adapter: TodoAdapter
     private lateinit var calendarView: MaterialCalendarView
     private var selectedDate: String = "" // "YYYY-MM-DD" 형식 저장
+    private lateinit var addBtn: FloatingActionButton
 
     // --- UI 컴포넌트 (일기) ---
     private lateinit var etDiaryTitle: EditText
@@ -73,23 +74,30 @@ class MainActivity : AppCompatActivity() {
         auth = FirebaseAuth.getInstance()
 
         val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
-            .requestIdToken("507154934176-7tmevjjg67u1u6lmroh3qnnrgf87oolv.apps.googleusercontent.com")
+            .requestIdToken(getString(R.string.default_web_client_id)) // JSON에서 자동으로 가져옴
             .requestEmail()
             .build()
         googleSignInClient = GoogleSignIn.getClient(this, gso)
+
+        // 오늘 날짜를 기본값으로 설정 (예: 2026-01-24)
+        val today = CalendarDay.today()
+        selectedDate = String.format("%04d-%02d-%02d", today.year, today.month, today.day)
+
+        // UI 텍스트도 오늘 날짜로 초기화
+        findViewById<TextView>(R.id.dateText).text = "${today.month}월 ${today.day}일"
 
         initViews()
         updateAuthUI(auth.currentUser)
     }
 
     private fun initViews() {
+        addBtn = findViewById<FloatingActionButton>(R.id.addTodoBtn)
         val tabLayout = findViewById<TabLayout>(R.id.tabLayout)
         val selectDateText = findViewById<TextView>(R.id.dateText)
         val layoutSchedule = findViewById<ConstraintLayout>(R.id.layoutSchedule)
         val layoutDiary = findViewById<NestedScrollView>(R.id.layoutDiary)
         val recyclerView = findViewById<RecyclerView>(R.id.todoRecyclerView)
         val emptyText = findViewById<TextView>(R.id.emptyText)
-        val addBtn = findViewById<FloatingActionButton>(R.id.addTodoBtn)
 
         calendarView = findViewById(R.id.calendarView)
         etDiaryTitle = findViewById(R.id.etDiaryTitle)
@@ -98,15 +106,27 @@ class MainActivity : AppCompatActivity() {
         ivDiaryImage = findViewById(R.id.ivDiaryImage)
 
         recyclerView.layoutManager = LinearLayoutManager(this)
-        adapter = TodoAdapter(currentTodoList) { clickedItem ->
-            updateTodoInFirestore(clickedItem)
-            updateCalendarDots()
-        }
+        adapter = TodoAdapter(
+            currentTodoList,
+            { clickedItem ->
+                updateTodoInFirestore(clickedItem)
+                updateCalendarDots()
+            },
+            { itemToDelete ->
+                deleteTodoFromFirestore(itemToDelete, recyclerView, emptyText)
+            }
+        )
         recyclerView.adapter = adapter
 
+        val loginPlaceholder = findViewById<View>(R.id.loginPlaceholder)
         val drawerLayout = findViewById<DrawerLayout>(R.id.drawer_layout)
         val toolbar = findViewById<androidx.appcompat.widget.Toolbar>(R.id.toolbar)
         val navView = findViewById<NavigationView>(R.id.nav_view)
+
+        loginPlaceholder.apply {
+            isClickable = true
+            isFocusable = true
+        }
 
         setSupportActionBar(toolbar)
         val toggle = ActionBarDrawerToggle(this, drawerLayout, toolbar, R.string.navigation_drawer_open, R.string.navigation_drawer_close)
@@ -167,9 +187,10 @@ class MainActivity : AppCompatActivity() {
             loadDiary(selectedDate)
         }
 
+        // 2. + 버튼 클릭 리스너를 명확하게 설정합니다.
         addBtn.setOnClickListener {
-            if (selectedDate.isNotEmpty()) showAddTodoDialog(recyclerView, emptyText)
-            else Toast.makeText(this, "날짜를 먼저 선택하세요", Toast.LENGTH_SHORT).show()
+            Log.d("CheckBtn", "버튼 클릭됨!")
+            showAddTodoDialog(recyclerView, emptyText)
         }
 
         btnSaveDiary.setOnClickListener { saveDiary() }
@@ -200,6 +221,12 @@ class MainActivity : AppCompatActivity() {
                     .circleCrop()
                     .into(ivUserProfile)
             }
+
+            // [추가] 앱 시작 시 혹은 로그인 성공 시 오늘 날짜의 데이터를 불러옴
+            val recyclerView = findViewById<RecyclerView>(R.id.todoRecyclerView)
+            val emptyText = findViewById<TextView>(R.id.emptyText)
+            fetchTodosFromFirestore(recyclerView, emptyText)
+            loadDiary(selectedDate)
 
             updateCalendarDots()
         } else {
@@ -232,37 +259,150 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    // 투두 리스트 불러오기
     private fun fetchTodosFromFirestore(recyclerView: RecyclerView, emptyText: TextView) {
         val user = auth.currentUser ?: return
-        db.collection("todos")
-            .whereEqualTo("date", selectedDate)
-            .whereEqualTo("userId", user.uid)
+        // 경로 수정: users -> uid -> user_todos -> {날짜} -> items
+        db.collection("users").document(user.uid)
+            .collection("user_todos").document(selectedDate)
+            .collection("items")
             .get()
             .addOnSuccessListener { result ->
                 currentTodoList.clear()
                 for (document in result) {
-                    val todo = document.toObject(TodoItem::class.java)
-                    todo.id = document.id
+                    val todo = document.toObject(TodoItem::class.java).apply {
+                        id = document.id
+                    }
                     currentTodoList.add(todo)
                 }
                 refreshUI(recyclerView, emptyText)
+            }
+            .addOnFailureListener { e ->
+                Log.e("FetchError", "데이터 로드 실패: ${e.message}")
+            }
+    }
+
+    // 작성한 투두리스트 저장하기
+    private fun saveTodoToFirestore(item: TodoItem, recyclerView: RecyclerView, emptyText: TextView) {
+        val user = auth.currentUser ?: return
+
+        // 경로 수정: users -> uid -> user_todos -> {item.date} -> items
+        db.collection("users").document(user.uid)
+            .collection("user_todos").document(item.date)
+            .collection("items")
+            .add(item)
+            .addOnSuccessListener {
+                fetchTodosFromFirestore(recyclerView, emptyText)
+                updateCalendarDots()
+                Toast.makeText(this, "할 일이 추가되었습니다.", Toast.LENGTH_SHORT).show()
+            }
+            .addOnFailureListener { e ->
+                Log.e("SaveTodo", "저장 실패", e)
+            }
+    }
+
+    // 투두리스트의 체크박스
+    private fun updateTodoInFirestore(item: TodoItem) {
+        val user = auth.currentUser ?: return
+        if (item.id.isEmpty()) return
+
+        // 경로 수정: users -> uid -> user_todos -> {item.date} -> items -> {문서ID}
+        db.collection("users").document(user.uid)
+            .collection("user_todos").document(item.date)
+            .collection("items").document(item.id)
+            .update("done", item.done)
+    }
+
+    // 투두리스트 삭제
+    private fun deleteTodoFromFirestore(item: TodoItem, recyclerView: RecyclerView, emptyText: TextView) {
+        val user = auth.currentUser ?: return
+        if (item.id.isEmpty()) return
+
+        AlertDialog.Builder(this)
+            .setTitle("할 일 삭제")
+            .setMessage("'${item.title}'을(를) 삭제하시겠습니까?")
+            .setPositiveButton("삭제") { _, _ ->
+                // 경로: users -> {uid} -> user_todos -> {날짜} -> items -> {문서ID}
+                db.collection("users").document(user.uid)
+                    .collection("user_todos").document(item.date)
+                    .collection("items").document(item.id)
+                    .delete()
+                    .addOnSuccessListener {
+                        Toast.makeText(this, "삭제되었습니다.", Toast.LENGTH_SHORT).show()
+                        fetchTodosFromFirestore(recyclerView, emptyText) // 리스트 새로고침
+                        updateCalendarDots() // 캘린더 점 새로고침
+                    }
+                    .addOnFailureListener { e ->
+                        Log.e("DeleteTodo", "삭제 실패: ${e.message}")
+                    }
+            }
+            .setNegativeButton("취소", null)
+            .show()
+    }
+
+    // 투두 리스트 캘린더 점 찍기
+    fun updateCalendarDots() {
+        val user = auth.currentUser ?: return
+        Log.d("DOT_CHECK", "CollectionGroup 조회 시작 - UID: ${user.uid}")
+
+        // 모든 경로를 뒤져서 내 userId가 들어있는 할 일들을 가져옵니다.
+        db.collectionGroup("items")
+            .whereEqualTo("userId", user.uid)
+            .get()
+            .addOnSuccessListener { querySnapshot ->
+                calendarView.removeDecorators()
+                Log.d("DOT_CHECK", "찾은 총 아이템 개수: ${querySnapshot.size()}")
+
+                // 날짜별로 그룹화 (2026-01-26 -> [아이템들], 2026-01-28 -> [아이템들])
+                val groupedByDate = querySnapshot.toObjects(TodoItem::class.java)
+                    .filter { !it.done } // 완료 안 된 것만
+                    .groupBy { it.date }
+
+                for ((dateStr, items) in groupedByDate) {
+                    try {
+                        val dateParts = dateStr.split("-")
+                        val calendarDay = CalendarDay.from(
+                            dateParts[0].toInt(),
+                            dateParts[1].toInt(),
+                            dateParts[2].toInt()
+                        )
+
+                        val colors = items.map { it.categoryColor }.distinct()
+                        calendarView.addDecorator(TodoDecorator(setOf(calendarDay), colors))
+                        Log.d("DOT_CHECK", "$dateStr 점 찍기 완료")
+                    } catch (e: Exception) {
+                        Log.e("DOT_CHECK", "날짜 처리 오류: ${e.message}")
+                    }
+                }
+                calendarView.invalidate()
+            }
+            .addOnFailureListener { e ->
+                Log.e("DOT_CHECK", "조회 실패: ${e.message}")
             }
     }
 
     private fun loadDiary(date: String) {
         val user = auth.currentUser ?: return
-        db.collection("diaries").document(date).get()
+
+        // 경로 변경: users -> uid -> user_diaries -> document(날짜)
+        db.collection("users").document(user.uid)
+            .collection("user_diaries").document(date)
+            .get()
             .addOnSuccessListener { document ->
-                if (document != null && document.exists() && document.getString("userId") == user.uid) {
+                if (document != null && document.exists()) {
                     etDiaryTitle.setText(document.getString("title"))
                     etDiaryContent.setText(document.getString("content"))
                     val imgUrl = document.getString("imageUrl")
                     ivDiaryImage.visibility = if (!imgUrl.isNullOrEmpty()) View.VISIBLE else View.GONE
                 } else {
+                    // 해당 날짜에 일기가 없는 경우 초기화
                     etDiaryTitle.setText("")
                     etDiaryContent.setText("")
                     ivDiaryImage.visibility = View.GONE
                 }
+            }
+            .addOnFailureListener { e ->
+                Log.e("DiaryError", "일기 로드 실패: ${e.message}")
             }
     }
 
@@ -271,8 +411,9 @@ class MainActivity : AppCompatActivity() {
         val title = etDiaryTitle.text.toString()
         val content = etDiaryContent.text.toString()
 
+        // 1. 조건 검사 로그 추가
         if (selectedDate.isEmpty() || title.isEmpty() || content.isEmpty()) {
-            Toast.makeText(this, "날짜 선택 및 내용을 입력해주세요.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this@MainActivity, "제목과 내용을 입력해주세요.", Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -283,12 +424,19 @@ class MainActivity : AppCompatActivity() {
             "timestamp" to com.google.firebase.Timestamp.now()
         )
 
-        db.collection("diaries").document(selectedDate).set(diaryData)
-            .addOnSuccessListener { Toast.makeText(this, "저장되었습니다!", Toast.LENGTH_SHORT).show() }
-    }
-
-    private fun updateTodoInFirestore(item: TodoItem) {
-        if (item.id.isNotEmpty()) db.collection("todos").document(item.id).update("done", item.isDone)
+        // 2. 경로: users -> {uid} -> user_diaries (독립 컬렉션)
+        db.collection("users").document(user.uid)
+            .collection("user_diaries").document(selectedDate)
+            .set(diaryData)
+            .addOnSuccessListener {
+                // 성공 로그와 토스트 확인
+                Log.d("DiarySave", "저장 성공!")
+                Toast.makeText(this@MainActivity, "일기가 저장되었습니다!", Toast.LENGTH_SHORT).show()
+            }
+            .addOnFailureListener { e ->
+                Log.e("DiarySave", "저장 실패: ${e.message}")
+                Toast.makeText(this@MainActivity, "저장 실패: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
     }
 
     private fun refreshUI(recyclerView: RecyclerView, emptyText: TextView) {
@@ -303,66 +451,69 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showAddTodoDialog(recyclerView: RecyclerView, emptyText: TextView) {
-        val view = layoutInflater.inflate(R.layout.dialog_add_todo, null)
-        val editTodo = view.findViewById<EditText>(R.id.editTodo)
-        val editTime = view.findViewById<EditText>(R.id.editTime)
-        val categorySpinner = view.findViewById<Spinner>(R.id.categorySpinner)
-        val editCategory = view.findViewById<EditText>(R.id.editCategory)
+        Log.d("CheckBtn", "다이얼로그 함수 진입")
 
-        editTime.isFocusable = false
-        editTime.setOnClickListener {
-            val dialogView = layoutInflater.inflate(R.layout.dialog_time_picker, null)
-            val hp = dialogView.findViewById<NumberPicker>(R.id.hourPicker).apply { minValue=0; maxValue=23 }
-            val mp = dialogView.findViewById<NumberPicker>(R.id.minutePicker).apply { minValue=0; maxValue=59 }
-            AlertDialog.Builder(this).setTitle("시간 선택").setView(dialogView)
-                .setPositiveButton("확인") { _, _ -> editTime.setText(String.format("%02d:%02d", hp.value, mp.value)) }.show()
-        }
+        try {
+            val view = layoutInflater.inflate(R.layout.dialog_add_todo, null)
+            val editTodo = view.findViewById<EditText>(R.id.editTodo)
+            val editTime = view.findViewById<EditText>(R.id.editTime)
+            val categorySpinner = view.findViewById<Spinner>(R.id.categorySpinner)
+            val editCategory = view.findViewById<EditText>(R.id.editCategory)
 
-        val categories = listOf("업무", "공부", "운동", "기타")
-        categorySpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, categories)
-        categorySpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) {
-                editCategory.visibility = if (categories[pos] == "기타") View.VISIBLE else View.GONE
-            }
-            override fun onNothingSelected(p: AdapterView<*>?) {}
-        }
-
-        AlertDialog.Builder(this).setTitle("할 일 추가").setView(view)
-            .setPositiveButton("추가") { _, _ ->
-                val category = if (categorySpinner.selectedItem == "기타") editCategory.text.toString() else categorySpinner.selectedItem.toString()
-                val color = when(category) { "업무"->0xFFE53935.toInt(); "공부"->0xFF43A047.toInt(); "운동"->0xFF1E88E5.toInt(); else->0xFF6200EE.toInt() }
-
-                val item = TodoItem(
-                    userId = auth.currentUser?.uid ?: "",
-                    date = selectedDate,
-                    title = editTodo.text.toString(),
-                    time = editTime.text.toString(),
-                    category = category,
-                    categoryColor = color
-                )
-                saveTodoToFirestore(item, recyclerView, emptyText)
-            }.show()
-    }
-
-    private fun saveTodoToFirestore(item: TodoItem, recyclerView: RecyclerView, emptyText: TextView) {
-        db.collection("todos").add(item).addOnSuccessListener {
-            fetchTodosFromFirestore(recyclerView, emptyText)
-            updateCalendarDots()
-        }
-    }
-
-    fun updateCalendarDots() {
-        val user = auth.currentUser ?: return
-        db.collection("todos").whereEqualTo("userId", user.uid).get().addOnSuccessListener { result ->
-            calendarView.removeDecorators()
-            val pendingItems = result.toObjects(TodoItem::class.java).filter { !it.isDone }
-            pendingItems.groupBy { it.date }.forEach { (date, todos) ->
+            // 시간 선택 (이 로직에서 에러가 자주 납니다)
+            editTime.isFocusable = false
+            editTime.setOnClickListener {
                 try {
-                    val p = date.split("-")
-                    val day = CalendarDay.from(p[0].toInt(), p[1].toInt(), p[2].toInt())
-                    calendarView.addDecorator(TodoDecorator(setOf(day), todos.map { it.categoryColor }.take(3)))
-                } catch (e: Exception) { }
+                    val dialogView = layoutInflater.inflate(R.layout.dialog_time_picker, null)
+                    val hp = dialogView.findViewById<NumberPicker>(R.id.hourPicker).apply { minValue=0; maxValue=23 }
+                    val mp = dialogView.findViewById<NumberPicker>(R.id.minutePicker).apply { minValue=0; maxValue=59 }
+                    AlertDialog.Builder(this).setTitle("시간 선택").setView(dialogView)
+                        .setPositiveButton("확인") { _, _ -> editTime.setText(String.format("%02d:%02d", hp.value, mp.value)) }.show()
+                } catch (e: Exception) {
+                    Log.e("CheckBtn", "시간 피커 에러: ${e.message}")
+                }
             }
+
+            // 카테고리 설정
+            val categories = listOf("업무", "공부", "운동", "기타")
+            val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, categories)
+            adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+            categorySpinner.adapter = adapter
+
+            categorySpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) {
+                    editCategory.visibility = if (categories[pos] == "기타") View.VISIBLE else View.GONE
+                }
+                override fun onNothingSelected(p: AdapterView<*>?) {}
+            }
+
+            // 빌더 생성 및 노출
+            AlertDialog.Builder(this)
+                .setTitle("할 일 추가")
+                .setView(view)
+                .setPositiveButton("추가") { _, _ ->
+                    val category = if (categorySpinner.selectedItem == "기타") editCategory.text.toString() else categorySpinner.selectedItem.toString()
+                    val color = when(category) { "업무"->0xFFE53935.toInt(); "공부"->0xFF43A047.toInt(); "운동"->0xFF1E88E5.toInt(); else->0xFF6200EE.toInt() }
+
+                    val item = TodoItem(
+                        userId = auth.currentUser?.uid ?: "",
+                        date = selectedDate,
+                        title = editTodo.text.toString(),
+                        time = editTime.text.toString(),
+                        category = category,
+                        categoryColor = color
+                    )
+                    saveTodoToFirestore(item, recyclerView, emptyText)
+                }
+                .setNegativeButton("취소", null)
+                .show() // ⬅️ 이 명령이 실행되어야 화면에 뜹니다!
+
+            Log.d("CheckBtn", "다이얼로그 show() 명령 전달 완료")
+
+        } catch (e: Exception) {
+            // 여기가 핵심입니다. 에러가 나면 로그에 찍힙니다.
+            Log.e("CheckBtn", "다이얼로그 생성 중 진짜 에러 발생: ${e.message}")
+            e.printStackTrace()
         }
     }
 }

@@ -1,12 +1,18 @@
 package com.android.diaryapp
 
+import com.google.firebase.firestore.Exclude
+
 data class TodoItem(
-    val date: String = "",
-    val title: String = "",
-    val time: String = "",
-    var id: String = "",
-    var category: String = "기본",     // 카테고리 이름
-    var categoryColor: Int = 0xFF6200EE.toInt(), // 기본 보라색
-    var isDone: Boolean = false,
+    @get:Exclude @set:Exclude var id: String = "",
     var userId: String = "",
-)
+    var date: String = "",
+    var title: String = "",
+    var time: String = "",
+    var category: String = "",
+    var categoryColor: Int = 0,
+    @field:JvmField
+    var done: Boolean = false
+) {
+    // Firebase가 객체를 생성할 때 필요한 빈 생성자
+    constructor() : this("", "", "", "", "", "", 0, false)
+}

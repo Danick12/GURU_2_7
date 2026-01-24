@@ -12,7 +12,28 @@
           "package_name": "com.android.diaryapp"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "507154934176-670hi82d594no4q26qpsl7dkod4oa78l.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.android.diaryapp",
+            "certificate_hash": "dcd46515d6160cb0505f7393dfd29fbddb87e579"
+          }
+        },
+        {
+          "client_id": "507154934176-97loikncdclia19mrukblh6ego9odi6p.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.android.diaryapp",
+            "certificate_hash": "2dd96c554384092dbf664897abe261b9d91e032d"
+          }
+        },
+        {
+          "client_id": "507154934176-7tmevjjg67u1u6lmroh3qnnrgf87oolv.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyAy4c6uf7xiTSnc9JvKBurNq-e6329X_qw"
@@ -20,7 +41,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "507154934176-7tmevjjg67u1u6lmroh3qnnrgf87oolv.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
