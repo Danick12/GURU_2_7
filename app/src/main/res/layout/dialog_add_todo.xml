@@ -28,6 +28,14 @@
         android:layout_marginTop="8dp" />
 
     <EditText
+        android:id="@+id/editMemo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="메모를 입력하세요 (선택)"
+        android:textSize="15sp"
+        android:layout_marginTop="8dp"/>
+
+    <EditText
         android:id="@+id/editCategory"
         android:hint="원하는 카테고리를 입력하세요"
         android:visibility="gone"

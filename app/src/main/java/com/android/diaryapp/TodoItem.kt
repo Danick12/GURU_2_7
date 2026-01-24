@@ -11,7 +11,8 @@ data class TodoItem(
     var category: String = "",
     var categoryColor: Int = 0,
     @field:JvmField
-    var done: Boolean = false
+    var done: Boolean = false,
+    var memo: String = "" // 메모 기능
 ) {
     // Firebase가 객체를 생성할 때 필요한 빈 생성자
     constructor() : this("", "", "", "", "", "", 0, false)

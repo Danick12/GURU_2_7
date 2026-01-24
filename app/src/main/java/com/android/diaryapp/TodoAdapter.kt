@@ -11,7 +11,8 @@ import androidx.recyclerview.widget.RecyclerView
 class TodoAdapter(
     private val todoList: MutableList<TodoItem>,
     private val onCheckChanged: (TodoItem) -> Unit,
-    private val onItemLongClick: (TodoItem) -> Unit // 삭제를 위한 롱 클릭 리스너 추가
+    private val onItemLongClick: (TodoItem) -> Unit, // 삭제를 위한 롱 클릭 리스너 추가
+    private val onItemClick: (TodoItem) -> Unit // 수정을 위한 인자
 ) : RecyclerView.Adapter<TodoAdapter.TodoViewHolder>() {
 
     inner class TodoViewHolder(view: View) : RecyclerView.ViewHolder(view) {
@@ -46,10 +47,10 @@ class TodoAdapter(
             onCheckChanged(item)
         }
 
-//        // 아이템 클릭 시 수정 다이얼로그 띄우기
-//        holder.itemView.setOnClickListener {
-//            onItemClick(item)
-//        }
+        // 아이템 클릭 시 수정 다이얼로그 띄우기
+        holder.itemView.setOnClickListener {
+            onItemClick(item)
+        }
 
         // ⭐ 아이템 길게 누르면 삭제 기능 호출
         holder.itemView.setOnLongClickListener {

@@ -114,6 +114,10 @@ class MainActivity : AppCompatActivity() {
             },
             { itemToDelete ->
                 deleteTodoFromFirestore(itemToDelete, recyclerView, emptyText)
+            },
+            { itemToEdit ->
+                // 4번째 인자: 그냥 클릭했을 때 수정 다이얼로그를 띄웁니다.
+                showAddTodoDialog(recyclerView, emptyText, isEdit = true, todoItem = itemToEdit)
             }
         )
         recyclerView.adapter = adapter
@@ -450,8 +454,13 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun showAddTodoDialog(recyclerView: RecyclerView, emptyText: TextView) {
-        Log.d("CheckBtn", "다이얼로그 함수 진입")
+    private fun showAddTodoDialog(
+        recyclerView: RecyclerView,
+        emptyText: TextView,
+        isEdit: Boolean = false,    // 추가: 수정 모드 여부
+        todoItem: TodoItem? = null  // 추가: 수정할 데이터
+    ) {
+        Log.d("CheckBtn", "다이얼로그 함수 진입 (수정모드: $isEdit)")
 
         try {
             val view = layoutInflater.inflate(R.layout.dialog_add_todo, null)
@@ -459,26 +468,46 @@ class MainActivity : AppCompatActivity() {
             val editTime = view.findViewById<EditText>(R.id.editTime)
             val categorySpinner = view.findViewById<Spinner>(R.id.categorySpinner)
             val editCategory = view.findViewById<EditText>(R.id.editCategory)
-
-            // 시간 선택 (이 로직에서 에러가 자주 납니다)
-            editTime.isFocusable = false
-            editTime.setOnClickListener {
-                try {
-                    val dialogView = layoutInflater.inflate(R.layout.dialog_time_picker, null)
-                    val hp = dialogView.findViewById<NumberPicker>(R.id.hourPicker).apply { minValue=0; maxValue=23 }
-                    val mp = dialogView.findViewById<NumberPicker>(R.id.minutePicker).apply { minValue=0; maxValue=59 }
-                    AlertDialog.Builder(this).setTitle("시간 선택").setView(dialogView)
-                        .setPositiveButton("확인") { _, _ -> editTime.setText(String.format("%02d:%02d", hp.value, mp.value)) }.show()
-                } catch (e: Exception) {
-                    Log.e("CheckBtn", "시간 피커 에러: ${e.message}")
-                }
-            }
+            val editMemo = view.findViewById<EditText>(R.id.editMemo) // 메모창 연결
 
             // 카테고리 설정
             val categories = listOf("업무", "공부", "운동", "기타")
-            val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, categories)
-            adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-            categorySpinner.adapter = adapter
+            val spinnerAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, categories)
+            spinnerAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+            categorySpinner.adapter = spinnerAdapter
+
+            // --- [수정 모드] 기존 데이터 미리 채우기 ---
+            if (isEdit && todoItem != null) {
+                editTodo.setText(todoItem.title)
+                editTime.setText(todoItem.time)
+                editMemo.setText(todoItem.memo) // 기존에 저장된 메모 불러오기
+
+                val categoryPos = categories.indexOf(todoItem.category)
+                if (categoryPos >= 0) {
+                    categorySpinner.setSelection(categoryPos)
+                } else {
+                    categorySpinner.setSelection(3) // '기타' 선택
+                    editCategory.visibility = View.VISIBLE
+                    editCategory.setText(todoItem.category)
+                }
+            }
+
+            // 시간 피커 클릭 리스너 (기존과 동일)
+            editTime.isFocusable = false
+            editTime.setOnClickListener {
+                val dialogView = layoutInflater.inflate(R.layout.dialog_time_picker, null)
+                val hp = dialogView.findViewById<NumberPicker>(R.id.hourPicker).apply { minValue=0; maxValue=23 }
+                val mp = dialogView.findViewById<NumberPicker>(R.id.minutePicker).apply { minValue=0; maxValue=59 }
+
+                // 수정 모드라면 기존 시간으로 피커 초기화
+                if (!editTime.text.isNullOrEmpty()) {
+                    val split = editTime.text.toString().split(":")
+                    hp.value = split[0].toInt(); mp.value = split[1].toInt()
+                }
+
+                AlertDialog.Builder(this).setTitle("시간 선택").setView(dialogView)
+                    .setPositiveButton("확인") { _, _ -> editTime.setText(String.format("%02d:%02d", hp.value, mp.value)) }.show()
+            }
 
             categorySpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
                 override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) {
@@ -487,33 +516,59 @@ class MainActivity : AppCompatActivity() {
                 override fun onNothingSelected(p: AdapterView<*>?) {}
             }
 
-            // 빌더 생성 및 노출
+            // --- 다이얼로그 생성 ---
             AlertDialog.Builder(this)
-                .setTitle("할 일 추가")
+                .setTitle(if (isEdit) "할 일 수정" else "할 일 추가")
                 .setView(view)
-                .setPositiveButton("추가") { _, _ ->
+                .setPositiveButton(if (isEdit) "수정" else "추가") { _, _ ->
                     val category = if (categorySpinner.selectedItem == "기타") editCategory.text.toString() else categorySpinner.selectedItem.toString()
                     val color = when(category) { "업무"->0xFFE53935.toInt(); "공부"->0xFF43A047.toInt(); "운동"->0xFF1E88E5.toInt(); else->0xFF6200EE.toInt() }
+                    val memoText = editMemo.text.toString() // 입력한 메모 읽기
 
-                    val item = TodoItem(
-                        userId = auth.currentUser?.uid ?: "",
-                        date = selectedDate,
-                        title = editTodo.text.toString(),
-                        time = editTime.text.toString(),
-                        category = category,
-                        categoryColor = color
-                    )
-                    saveTodoToFirestore(item, recyclerView, emptyText)
+                    if (isEdit && todoItem != null) {
+                        // 1. 수정 모드: 기존 ID 유지하며 업데이트
+                        val updatedItem = todoItem.copy(
+                            title = editTodo.text.toString(),
+                            time = editTime.text.toString(),
+                            memo = memoText, // 메모 업데이트
+                            category = category,
+                            categoryColor = color
+                        )
+                        updateTodoFullInFirestore(updatedItem, recyclerView, emptyText)
+                    } else {
+                        // 2. 추가 모드: 새 아이템 저장
+                        val newItem = TodoItem(
+                            userId = auth.currentUser?.uid ?: "",
+                            date = selectedDate,
+                            title = editTodo.text.toString(),
+                            time = editTime.text.toString(),
+                            memo = memoText, // 메모 저장
+                            category = category,
+                            categoryColor = color
+                        )
+                        saveTodoToFirestore(newItem, recyclerView, emptyText)
+                    }
                 }
                 .setNegativeButton("취소", null)
-                .show() // ⬅️ 이 명령이 실행되어야 화면에 뜹니다!
-
-            Log.d("CheckBtn", "다이얼로그 show() 명령 전달 완료")
+                .show()
 
         } catch (e: Exception) {
-            // 여기가 핵심입니다. 에러가 나면 로그에 찍힙니다.
-            Log.e("CheckBtn", "다이얼로그 생성 중 진짜 에러 발생: ${e.message}")
-            e.printStackTrace()
+            Log.e("CheckBtn", "에러 발생: ${e.message}")
         }
+    }
+
+    private fun updateTodoFullInFirestore(item: TodoItem, recyclerView: RecyclerView, emptyText: TextView) {
+        val user = auth.currentUser ?: return
+        if (item.id.isEmpty()) return
+
+        db.collection("users").document(user.uid)
+            .collection("user_todos").document(item.date)
+            .collection("items").document(item.id)
+            .set(item) // 기존 문서를 새로운 item 객체로 덮어씌웁니다.
+            .addOnSuccessListener {
+                fetchTodosFromFirestore(recyclerView, emptyText)
+                updateCalendarDots()
+                Toast.makeText(this, "수정되었습니다.", Toast.LENGTH_SHORT).show()
+            }
     }
 }
