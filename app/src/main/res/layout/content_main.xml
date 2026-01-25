@@ -90,7 +90,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="12dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -107,9 +107,10 @@
                 <ImageView
                     android:id="@+id/ivDiaryImage"
                     android:layout_width="match_parent"
-                    android:layout_height="250dp"
+                    android:layout_height="wrap_content"
                     android:layout_marginBottom="12dp"
-                    android:scaleType="centerCrop"
+                    android:adjustViewBounds="true"
+                    android:scaleType="fitCenter"
                     android:src="@drawable/main_logo"
                     android:visibility="gone" />
 
@@ -117,23 +118,23 @@
                     android:id="@+id/etDiaryContent"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:minHeight="400dp"
+                    android:minHeight="250dp"
                     android:gravity="top"
                     android:hint="오늘의 일기를 작성해보세요"
                     android:inputType="textMultiLine"
-                    android:lineSpacingExtra="12dp"
+                    android:lineSpacingExtra="10dp"
                     android:background="@null" />
 
                 <TextView
                     android:id="@+id/tvAiComment"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
+                    android:layout_marginTop="12dp"
                     android:padding="12dp"
                     android:background="#F3E5F5"
                     android:textColor="#7B1FA2"
                     android:textStyle="italic"
-                    android:text="AI의 한마디가 여기에 표시됩니다."
+                    android:text="✨ Canvas Day의 편지가 여기에 표시됩니다."
                     android:visibility="gone" />
 
                 <Button

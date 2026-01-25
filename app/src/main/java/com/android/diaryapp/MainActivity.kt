@@ -4,6 +4,7 @@ import com.bumptech.glide.Glide
 import android.app.Activity
 import android.os.Bundle
 import android.util.Log
+import android.view.Gravity
 import android.view.View
 import android.widget.*
 import androidx.activity.result.contract.ActivityResultContracts
@@ -431,6 +432,14 @@ class MainActivity : AppCompatActivity() {
     private fun loadDiary(date: String, retryCount: Int = 0) {
         val user = auth.currentUser ?: return
 
+        // 함수 시작 시 이전 데이터를 먼저 초기화
+        ivDiaryImage.visibility = View.GONE
+        ivDiaryImage.setImageDrawable(null) // 이전 그림 지우기
+        tvAiComment.visibility = View.GONE
+        tvAiComment.text = "" // 이전 코멘트 지우기
+        etDiaryTitle.setText("")
+        etDiaryContent.setText("")
+
         db.collection("users").document(user.uid)
             .collection("user_diaries").document(date)
             .get()
@@ -446,12 +455,12 @@ class MainActivity : AppCompatActivity() {
                     val aiComment = document.getString("gptComment")
                     if (!aiComment.isNullOrEmpty()) {
                         tvAiComment.visibility = View.VISIBLE
-                        tvAiComment.text = "✨ Canvas Day의 한마디:\n$aiComment"
+                        tvAiComment.text = "✨ Canvas Day의 편지:\n$aiComment"
                     } else {
                         // 코멘트가 아직 없는데 재시도 횟수가 남았다면 (최대 6번 시도)
                         if (retryCount < 6) {
                             tvAiComment.visibility = View.VISIBLE
-                            tvAiComment.text = "✨ 도비가 일기를 읽고 생각에 빠졌어요... (생성 중)"
+                            tvAiComment.text = "✨ Canvas Day가 일기를 읽고 생각에 빠졌어요..."
 
                             // 5초 뒤에 다시 불러오기 (retryCount 증가)
                             tvAiComment.postDelayed({
