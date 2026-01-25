@@ -66,4 +66,6 @@ dependencies {
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
+    //스플래시 설정
+    implementation("androidx.core:core-splashscreen:1.0.1")
 }
