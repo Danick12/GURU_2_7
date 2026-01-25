@@ -39,7 +39,7 @@
         android:layout_height="wrap_content"
         android:text="구글 로그인"
         android:layout_marginTop="16dp"
-        android:backgroundTint="#4285F4"
+        android:backgroundTint="#141432"
         android:textColor="#FFFFFF"/>
 
     <Button

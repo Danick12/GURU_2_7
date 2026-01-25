@@ -2,15 +2,19 @@ package com.android.diaryapp
 
 import com.bumptech.glide.Glide
 import android.app.Activity
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.os.Bundle
 import android.util.Log
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.*
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.ActionBarDrawerToggle
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.Toolbar
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.GravityCompat
@@ -51,7 +55,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var ivDiaryImage: ImageView
     private lateinit var btnWeather: Button
     private lateinit var layoutEditDeleteDiary: LinearLayout
-    private lateinit var btnUpdateDiary: Button
+    private lateinit var btnBackToCalendar: Button
+
     private lateinit var btnDeleteDiary: Button
     private var selectedWeather: String = "" // 날씨 저장용 변수
     private lateinit var tvAiComment: TextView // AI 코멘트 용
@@ -78,9 +83,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-
         installSplashScreen()
-
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
@@ -100,6 +103,17 @@ class MainActivity : AppCompatActivity() {
 
         // UI 텍스트도 오늘 날짜로 초기화
         findViewById<TextView>(R.id.dateText).text = "${today.month}월 ${today.day}일"
+
+        val toolbar = findViewById<Toolbar>(R.id.toolbar)
+        toolbar.title = ""          // 핵심
+        setSupportActionBar(toolbar)
+        supportActionBar?.setDisplayShowTitleEnabled(false)
+
+        val logo = findViewById<ImageView>(R.id.toolbar_logo)
+        val params = logo.layoutParams
+        params.width = 150.dpToPx()   // dp → px 변환 필요
+        params.height = 105.dpToPx()
+        logo.layoutParams = params
 
         // 앱 실행시키고, 저장된 그림이 있다면 불러오기
         loadStickerForDate(selectedDate)
@@ -202,6 +216,7 @@ class MainActivity : AppCompatActivity() {
             override fun onTabReselected(tab: TabLayout.Tab?) {}
         })
 
+        // 일기를 작성한 모든 날짜에 스티커가 보임
         calendarView.setOnDateChangedListener { _, date, _ ->
             selectedDate = String.format("%04d-%02d-%02d", date.year, date.month, date.day)
             selectDateText.text = "${date.month}월 ${date.day}일"
@@ -209,6 +224,39 @@ class MainActivity : AppCompatActivity() {
             loadStickerForDate(selectedDate) // 생성된 AI 이미지
             loadDiary(selectedDate) // 기존 일기 텍스트
         }
+
+        // 날짜를 클릭하면 1~2초 뒤에 스티커 보임!
+//        calendarView.setOnDateChangedListener { _, date, _ ->
+//            // 1. 날짜 형식 맞추기
+//            selectedDate = String.format("%04d-%02d-%02d", date.year, date.month, date.day)
+//            findViewById<TextView>(R.id.dateText).text = "${date.month}월 ${date.day}일"
+//
+//            // 2. [중요] 이전 데코레이터들을 싹 지워야 새로 클릭한 날짜에만 그림이 뜹니다.
+//            calendarView.removeDecorators()
+//
+//            // 3. 할 일 점(Dots)은 계속 보여야 하니 다시 호출
+//            updateCalendarDots()
+//
+//            // 4. 클릭한 날짜의 이미지를 가져와서 '선택 전용' 데코레이터 부착
+//            val storage = com.google.firebase.Firebase.storage
+//            val stickerRef = storage.reference.child("stickers/${auth.currentUser?.uid}/$selectedDate.png")
+//
+//            stickerRef.getBytes(1024 * 1024).addOnSuccessListener { bytes ->
+//                val originalBitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+//                val scaledBitmap = Bitmap.createScaledBitmap(originalBitmap, 128, 128, true)
+//
+//                // 클릭한 날짜(date)에만 이 스티커 데코레이터를 적용
+//                calendarView.addDecorator(StickerDecorator(date, scaledBitmap))
+//
+//                // 5. 달력 강제 새로고침 (그림이 즉시 나타나게 함)
+//                calendarView.invalidateDecorators()
+//            }.addOnFailureListener {
+//                // 그림이 없는 날은 기본 선택 원(회색 등)이 나옵니다.
+//            }
+//
+//            loadDiary(selectedDate)
+//            fetchTodosFromFirestore(recyclerView, emptyText)
+//        }
 
         // 2. + 버튼 클릭 리스너를 명확하게 설정합니다.
         addBtn.setOnClickListener {
@@ -221,11 +269,11 @@ class MainActivity : AppCompatActivity() {
         // 뷰 연결
         btnWeather = findViewById(R.id.btnWeather)
         layoutEditDeleteDiary = findViewById(R.id.layoutEditDeleteDiary)
-        btnUpdateDiary = findViewById(R.id.btnUpdateDiary)
+        btnBackToCalendar = findViewById(R.id.btnBackToCalendar)
         btnDeleteDiary = findViewById(R.id.btnDeleteDiary)
         tvAiComment = findViewById(R.id.tvAiComment)
 
-        // 1. 날씨 이모지 선택
+        // 날씨 이모지 선택
         btnWeather.setOnClickListener {
             val emojis = arrayOf("☀️ 맑음", "☁️ 흐림", "🌧️ 비", "❄️ 눈")
             AlertDialog.Builder(this)
@@ -237,12 +285,20 @@ class MainActivity : AppCompatActivity() {
                 .show()
         }
 
-        // 2. 수정 버튼 클릭
-        btnUpdateDiary.setOnClickListener { saveDiary(isUpdate = true) }
+        // 캘린더로 돌아가기 버튼 클릭
+        btnBackToCalendar.setOnClickListener {
+            // 일기 화면 숨기고 캘린더 화면 보이기
+            layoutDiary.visibility = View.GONE
+            layoutSchedule.visibility = View.VISIBLE
+            // 탭을 '일정'으로 변경
+            tabLayout.getTabAt(0)?.select()
+        }
 
-        // 3. 삭제 버튼 클릭
+        // 삭제 버튼 클릭
         btnDeleteDiary.setOnClickListener { deleteDiary() }
     }
+
+    fun Int.dpToPx(): Int = (this * resources.displayMetrics.density).toInt()
 
     // --- [중요] 병합 및 수정된 단 하나의 updateAuthUI 함수 ---
     private fun updateAuthUI(user: com.google.firebase.auth.FirebaseUser?) {
@@ -291,6 +347,9 @@ class MainActivity : AppCompatActivity() {
             currentTodoList.clear()
             adapter.notifyDataSetChanged()
         }
+
+        Log.d("StickerCheck", "로그인 확인됨, 스티커 로드 시작")
+        updateCalendarStickers() // 함수 호출!
     }
 
     private fun signIn() {
@@ -445,22 +504,27 @@ class MainActivity : AppCompatActivity() {
             .get()
             .addOnSuccessListener { document ->
                 if (document != null && document.exists()) {
-                    // 일기가 있을 때: 수정/삭제 모드
+                    // 일기가 있을 때: 삭제 모드
                     etDiaryTitle.setText(document.getString("title"))
                     etDiaryContent.setText(document.getString("content"))
-                    selectedWeather = document.getString("weather") ?: ""
-                    btnWeather.text = if (selectedWeather.isEmpty()) "날씨 정보" else "날씨 $selectedWeather"
+                    // 읽기 전용 설정 ( 수정 방지 )
+                    etDiaryTitle.isFocusable = false
+                    etDiaryContent.isFocusable = false
 
-                    // --- AI 코멘트 불러오기 추가 ---
+                    selectedWeather = document.getString("weather") ?: ""
+                    btnWeather.text = if (selectedWeather.isEmpty()) "날씨 정보" else "$selectedWeather"
+                    btnWeather.isEnabled = false // 날씨 변경 방지
+
+                    // AI 코멘트 불러오기
                     val aiComment = document.getString("gptComment")
                     if (!aiComment.isNullOrEmpty()) {
                         tvAiComment.visibility = View.VISIBLE
-                        tvAiComment.text = "✨ Canvas Day의 편지:\n$aiComment"
+                        tvAiComment.text = "⭐ Canvas Day의 편지:\n$aiComment"
                     } else {
                         // 코멘트가 아직 없는데 재시도 횟수가 남았다면 (최대 6번 시도)
                         if (retryCount < 6) {
                             tvAiComment.visibility = View.VISIBLE
-                            tvAiComment.text = "✨ Canvas Day가 일기를 읽고 생각에 빠졌어요..."
+                            tvAiComment.text = "⭐ Canvas Day가 일기를 읽고 생각에 빠졌어요..."
 
                             // 5초 뒤에 다시 불러오기 (retryCount 증가)
                             tvAiComment.postDelayed({
@@ -478,6 +542,11 @@ class MainActivity : AppCompatActivity() {
                     // 일기가 없을 때: 신규 작성 모드
                     etDiaryTitle.setText("")
                     etDiaryContent.setText("")
+
+                    // 삭제 시, 다시 일기 작성 가능하도록
+                    etDiaryTitle.isFocusableInTouchMode = true
+                    etDiaryContent.isFocusableInTouchMode = true
+
                     selectedWeather = ""
                     btnWeather.text = "날씨 정보"
                     tvAiComment.visibility = View.GONE // 코멘트 숨김
@@ -510,8 +579,7 @@ class MainActivity : AppCompatActivity() {
             .collection("user_diaries").document(selectedDate)
             .set(diaryData)
             .addOnSuccessListener {
-                val msg = if (isUpdate) "일기가 수정되었습니다!" else "일기가 저장되었습니다!"
-                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "일기가 안전하게 기록되었습니다! ✨", Toast.LENGTH_SHORT).show()
                 loadDiary(selectedDate) // 버튼 상태 갱신
                 loadStickerForDate(selectedDate) // 생성된 AI 이미지 불러오기
             }
@@ -522,18 +590,63 @@ class MainActivity : AppCompatActivity() {
 
         AlertDialog.Builder(this)
             .setTitle("일기 삭제")
-            .setMessage("오늘의 일기를 삭제하시겠습니까?")
-            .setPositiveButton("삭제") { _, _ ->
+            .setMessage("오늘의 소중한 기록을 정말 지우실 건가요?\n삭제하면 다시 불러올 수 없어요.")
+            .setPositiveButton("삭제할게요") { _, _ ->
                 db.collection("users").document(user.uid)
                     .collection("user_diaries").document(selectedDate)
                     .delete()
                     .addOnSuccessListener {
-                        Toast.makeText(this, "삭제되었습니다.", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this, "기록이 삭제되었습니다.\n새로운 추억을 채워보세요!", Toast.LENGTH_SHORT).show()
                         loadDiary(selectedDate) // 초기화 상태로 복구
+                        btnBackToCalendar.performClick() // 삭제 후 자동으로 캘린더 화면으로 이동
+                    }
+                    .addOnFailureListener { e ->
+                        Log.e("DeleteDiary", "삭제 실패: ${e.message}")
+                        Toast.makeText(this, "삭제 중에 문제가 생겼어요. 다시 시도해 주세요.", Toast.LENGTH_SHORT).show()
                     }
             }
-            .setNegativeButton("취소", null)
+            .setNegativeButton("그대로 둘래요", null)
             .show()
+    }
+
+    private fun updateCalendarStickers() {
+        val user = auth.currentUser ?: return
+        val storage = Firebase.storage
+
+        // Firestore에서 일기가 있는 날짜들을 먼저 가져옵니다.
+        db.collection("users").document(user.uid)
+            .collection("user_diaries")
+            .get()
+            .addOnSuccessListener { documents ->
+                for (doc in documents) {
+                    val dateStr = doc.id // "2026-01-23" 형태
+
+                    // 2. 스토리지에서 이미지 존재 여부 확인 및 가져오기
+                    val stickerRef = storage.reference.child("stickers/${user.uid}/$dateStr.png")
+                    stickerRef.getBytes(1024 * 1024).addOnSuccessListener { bytes ->
+                        val originalBitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+
+                        // 3. 비트맵 크기 조절 (달력 칸에 맞게)
+                        val scaledBitmap = Bitmap.createScaledBitmap(originalBitmap, 120, 120, true)
+
+                        // 4. 날짜 변환 및 데코레이터 추가
+                        val dateParts = dateStr.split("-")
+                        val calendarDay = CalendarDay.from(
+                            dateParts[0].toInt(),
+                            dateParts[1].toInt(),
+                            dateParts[2].toInt()
+                        )
+
+                        calendarView.addDecorator(StickerDecorator(calendarDay, scaledBitmap))
+
+                        // 5. [중요] 데코레이터 추가 후 달력 새로고침
+                        calendarView.invalidateDecorators()
+                    }.addOnFailureListener {
+                        // 파일이 없는 날짜는 그냥 로그만 남기고 조용히 넘어가기
+                        Log.d("StickerCheck", "해당 날짜($dateStr)는 아직 그림이 생성되지 않았습니다.")
+                    }
+                }
+            }
     }
 
     // 1. 이미지 로드 함수 정의

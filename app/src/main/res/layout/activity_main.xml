@@ -10,15 +10,36 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:backgroundTint="#141432"
         android:orientation="vertical">
 
-        <androidx.appcompat.widget.Toolbar
-            android:id="@+id/toolbar"
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="45dp"
-            android:background="#A374DB"
-            app:title="Canvas Day"
-            app:titleTextColor="#FFFFFF" />
+            android:background="#141432">
+
+            <androidx.appcompat.widget.Toolbar
+                android:id="@+id/toolbar"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@android:color/transparent"
+                app:contentInsetEnd="0dp"
+                app:contentInsetStart="0dp"
+                app:contentInsetStartWithNavigation="0dp"
+                app:navigationIconTint="#FFFFFF"
+                app:title=""
+                app:titleTextColor="@android:color/transparent" />
+
+            <ImageView
+                android:id="@+id/toolbar_logo"
+                android:layout_width="183dp"
+                android:layout_height="84dp"
+                android:layout_gravity="center"
+                android:adjustViewBounds="true"
+                android:scaleType="fitCenter"
+                android:src="@drawable/top_logo" />
+        </FrameLayout>
+
 
         <include layout="@layout/content_main" />
 

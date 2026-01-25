@@ -39,8 +39,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             app:layout_constraintTop_toBottomOf="@id/dateText"
-            app:tabIndicatorColor="#A374DB"
-            app:tabSelectedTextColor="#A374DB" />
+            app:tabIndicatorColor="#141432"
+            app:tabSelectedTextColor="#141432" />
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/layoutSchedule"
@@ -72,6 +72,8 @@
                 android:layout_height="wrap_content"
                 android:layout_margin="16dp"
                 android:src="@android:drawable/ic_input_add"
+                app:tint="#FFFFFF"
+                app:backgroundTint="#141432"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent" />
         </androidx.constraintlayout.widget.ConstraintLayout>
@@ -130,11 +132,13 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:padding="12dp"
-                    android:background="#F3E5F5"
-                    android:textColor="#7B1FA2"
+                    android:padding="20dp"
+                    android:background="@drawable/bg_ai_comment"
+                    android:textColor="#F5F5F5"
                     android:textStyle="italic"
-                    android:text="✨ Canvas Day의 편지가 여기에 표시됩니다."
+                    android:lineSpacingExtra="5dp"
+                    android:elevation="4dp"
+                    android:text="⭐ Canvas Day의 편지가 여기에 표시됩니다."
                     android:visibility="gone" />
 
                 <Button
@@ -143,7 +147,7 @@
                     android:layout_height="wrap_content"
                     android:text="일기 저장하기"
                     android:layout_marginTop="20dp"
-                    android:backgroundTint="#A374DB"
+                    android:backgroundTint="#141432"
                     android:textColor="#FFFFFF" />
 
                 <LinearLayout
@@ -155,12 +159,12 @@
                     android:visibility="gone">
 
                     <Button
-                    android:id="@+id/btnUpdateDiary"
+                    android:id="@+id/btnBackToCalendar"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="수정하기"
-                    android:backgroundTint="#A374DB"
+                    android:text="돌아가기"
+                    android:backgroundTint="#141432"
                     android:textColor="#FFFFFF"
                     android:layout_marginEnd="4dp"/>
 
@@ -190,7 +194,7 @@
             android:layout_width="100dp"
             android:layout_height="100dp"
             android:src="@android:drawable/ic_dialog_info"
-            app:tint="#A374DB" />
+            app:tint="#141432" />
 
         <TextView
             android:layout_width="wrap_content"
