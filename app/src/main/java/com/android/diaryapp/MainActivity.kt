@@ -53,6 +53,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnUpdateDiary: Button
     private lateinit var btnDeleteDiary: Button
     private var selectedWeather: String = "" // 날씨 저장용 변수
+    private lateinit var tvAiComment: TextView // AI 코멘트 용
 
     // --- UI 컴포넌트 (로그인/사이드바) ---
     private lateinit var auth: FirebaseAuth
@@ -221,6 +222,7 @@ class MainActivity : AppCompatActivity() {
         layoutEditDeleteDiary = findViewById(R.id.layoutEditDeleteDiary)
         btnUpdateDiary = findViewById(R.id.btnUpdateDiary)
         btnDeleteDiary = findViewById(R.id.btnDeleteDiary)
+        tvAiComment = findViewById(R.id.tvAiComment)
 
         // 1. 날씨 이모지 선택
         btnWeather.setOnClickListener {
@@ -229,7 +231,7 @@ class MainActivity : AppCompatActivity() {
                 .setTitle("오늘의 날씨 선택")
                 .setItems(emojis) { _, which ->
                     selectedWeather = emojis[which].split(" ")[0] // 이모지만 추출
-                    btnWeather.text = "날씨 $selectedWeather"
+                    btnWeather.text = "$selectedWeather"
                 }
                 .show()
         }
@@ -426,7 +428,7 @@ class MainActivity : AppCompatActivity() {
             }
     }
 
-    private fun loadDiary(date: String) {
+    private fun loadDiary(date: String, retryCount: Int = 0) {
         val user = auth.currentUser ?: return
 
         db.collection("users").document(user.uid)
@@ -440,6 +442,27 @@ class MainActivity : AppCompatActivity() {
                     selectedWeather = document.getString("weather") ?: ""
                     btnWeather.text = if (selectedWeather.isEmpty()) "날씨 정보" else "날씨 $selectedWeather"
 
+                    // --- AI 코멘트 불러오기 추가 ---
+                    val aiComment = document.getString("gptComment")
+                    if (!aiComment.isNullOrEmpty()) {
+                        tvAiComment.visibility = View.VISIBLE
+                        tvAiComment.text = "✨ Canvas Day의 한마디:\n$aiComment"
+                    } else {
+                        // 코멘트가 아직 없는데 재시도 횟수가 남았다면 (최대 6번 시도)
+                        if (retryCount < 6) {
+                            tvAiComment.visibility = View.VISIBLE
+                            tvAiComment.text = "✨ 도비가 일기를 읽고 생각에 빠졌어요... (생성 중)"
+
+                            // 5초 뒤에 다시 불러오기 (retryCount 증가)
+                            tvAiComment.postDelayed({
+                                loadDiary(date, retryCount + 1)
+                            }, 5000)
+                        } else {
+                            // 30초가 지났는데도 없으면 숨김
+                            tvAiComment.visibility = View.GONE
+                        }
+                    }
+
                     btnSaveDiary.visibility = View.GONE
                     layoutEditDeleteDiary.visibility = View.VISIBLE
                 } else {
@@ -448,6 +471,7 @@ class MainActivity : AppCompatActivity() {
                     etDiaryContent.setText("")
                     selectedWeather = ""
                     btnWeather.text = "날씨 정보"
+                    tvAiComment.visibility = View.GONE // 코멘트 숨김
 
                     btnSaveDiary.visibility = View.VISIBLE
                     layoutEditDeleteDiary.visibility = View.GONE
