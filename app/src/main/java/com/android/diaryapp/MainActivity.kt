@@ -27,6 +27,9 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.navigation.NavigationView
 import com.google.android.material.tabs.TabLayout
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
+import com.google.firebase.storage.storage
 import com.prolificinteractive.materialcalendarview.CalendarDay
 import com.prolificinteractive.materialcalendarview.MaterialCalendarView
 
@@ -82,6 +85,7 @@ class MainActivity : AppCompatActivity() {
         db = FirebaseFirestore.getInstance()
         auth = FirebaseAuth.getInstance()
 
+        // 구글 계정 로그인
         val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
             .requestIdToken(getString(R.string.default_web_client_id)) // JSON에서 자동으로 가져옴
             .requestEmail()
@@ -94,6 +98,9 @@ class MainActivity : AppCompatActivity() {
 
         // UI 텍스트도 오늘 날짜로 초기화
         findViewById<TextView>(R.id.dateText).text = "${today.month}월 ${today.day}일"
+
+        // 앱 실행시키고, 저장된 그림이 있다면 불러오기
+        loadStickerForDate(selectedDate)
 
         initViews()
         updateAuthUI(auth.currentUser)
@@ -196,8 +203,9 @@ class MainActivity : AppCompatActivity() {
         calendarView.setOnDateChangedListener { _, date, _ ->
             selectedDate = String.format("%04d-%02d-%02d", date.year, date.month, date.day)
             selectDateText.text = "${date.month}월 ${date.day}일"
-            fetchTodosFromFirestore(recyclerView, emptyText)
-            loadDiary(selectedDate)
+            fetchTodosFromFirestore(recyclerView, emptyText) // 기존 할일 목록
+            loadStickerForDate(selectedDate) // 생성된 AI 이미지
+            loadDiary(selectedDate) // 기존 일기 텍스트
         }
 
         // 2. + 버튼 클릭 리스너를 명확하게 설정합니다.
@@ -472,6 +480,7 @@ class MainActivity : AppCompatActivity() {
                 val msg = if (isUpdate) "일기가 수정되었습니다!" else "일기가 저장되었습니다!"
                 Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
                 loadDiary(selectedDate) // 버튼 상태 갱신
+                loadStickerForDate(selectedDate) // 생성된 AI 이미지 불러오기
             }
     }
 
@@ -492,6 +501,47 @@ class MainActivity : AppCompatActivity() {
             }
             .setNegativeButton("취소", null)
             .show()
+    }
+
+    // 1. 이미지 로드 함수 정의
+    private fun loadStickerForDate(selectedDate: String, retryCount: Int = 0) {
+        // 로그인 확인
+        val userUid = Firebase.auth.currentUser?.uid
+        // XML에서 정의한 ImageView를 직접 찾아옵니다.
+        val ivDiaryImage = findViewById<ImageView>(R.id.ivDiaryImage)
+
+        if (userUid != null) {
+            val storage = Firebase.storage //스토리지 경로 설정
+            val stickerRef = storage.reference.child("stickers/$userUid/$selectedDate.png")
+
+            stickerRef.downloadUrl.addOnSuccessListener { uri ->
+                // 성공 시 이미지 뷰를 보이게 하고 Glide로 로드
+                ivDiaryImage.visibility = View.VISIBLE
+                Glide.with(this)
+                    .load(uri)
+                    .placeholder(R.drawable.main_logo)
+                    .skipMemoryCache(true) // 메모리 캐시 건너뛰기
+                    .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.NONE) // 디스크 캐시 안함
+                    .into(ivDiaryImage)
+                Log.d("FirebaseStorage", "AI 생성 이미지 로드 성공: $selectedDate")
+            }.addOnFailureListener { e ->
+                // 생성 중이라서 아직 파일이 없을 경우 (최대 5번, 10초 간격으로 재시도)
+                if (retryCount < 5) {
+                    Log.d("FirebaseStorage", "그림 생성 대기 중... (${retryCount + 1}/5)")
+
+                    // 10초 뒤에 다시 이 함수를 호출합니다.
+                    ivDiaryImage.postDelayed({
+                        loadStickerForDate(selectedDate, retryCount + 1)
+                    }, 10000) // 10초 대기
+                } else {
+                    // 여러 번 시도했는데도 없으면 정말 없는 것으로 판단하고 숨김
+                    Log.e("FirebaseStorage", "이미지 로드 최종 실패: ${e.message}")
+                    ivDiaryImage.visibility = View.GONE
+                }
+            }
+        } else {
+            ivDiaryImage.visibility = View.GONE
+        }
     }
 
     private fun refreshUI(recyclerView: RecyclerView, emptyText: TextView) {
