@@ -2,8 +2,10 @@ package com.android.diaryapp
 
 import com.bumptech.glide.Glide
 import android.app.Activity
+import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Color
 import android.os.Bundle
 import android.util.Log
 //import android.view.Gravity
@@ -541,7 +543,11 @@ class MainActivity : AppCompatActivity() {
 
                     selectedWeather = document.getString("weather") ?: ""
                     btnWeather.text = if (selectedWeather.isEmpty()) "날씨 정보" else "$selectedWeather"
-                    btnWeather.isEnabled = false // 날씨 변경 방지
+
+                    btnWeather.isClickable = false   // 클릭 방지
+                    btnWeather.isFocusable = false    // 포커스 방지 (선택 방지)
+
+                    //btnWeather.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#141432"))
 
                     // AI 코멘트 불러오기
                     val aiComment = document.getString("gptComment")
