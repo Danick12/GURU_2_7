@@ -573,17 +573,21 @@ class MainActivity : AppCompatActivity() {
                     btnSaveDiary.visibility = View.GONE
                     layoutEditDeleteDiary.visibility = View.VISIBLE
                 } else {
-                    // 일기가 없을 때: 신규 작성 모드
                     etDiaryTitle.setText("")
                     etDiaryContent.setText("")
 
-                    // 삭제 시, 다시 일기 작성 가능하도록
                     etDiaryTitle.isFocusableInTouchMode = true
                     etDiaryContent.isFocusableInTouchMode = true
 
                     selectedWeather = ""
                     btnWeather.text = "날씨 정보"
-                    tvAiComment.visibility = View.GONE // 코멘트 숨김
+
+                    // ✅ 여기 추가
+                    btnWeather.isClickable = true
+                    btnWeather.isFocusable = true
+                    btnWeather.isEnabled = true   // ⭐ 이것도 같이
+
+                    tvAiComment.visibility = View.GONE
 
                     btnSaveDiary.visibility = View.VISIBLE
                     layoutEditDeleteDiary.visibility = View.GONE
