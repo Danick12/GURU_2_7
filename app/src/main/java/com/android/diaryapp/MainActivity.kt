@@ -258,39 +258,6 @@ class MainActivity : AppCompatActivity() {
             loadDiary(selectedDate) // 기존 일기 텍스트
         }
 
-        // 날짜를 클릭하면 1~2초 뒤에 스티커 보임!
-//        calendarView.setOnDateChangedListener { _, date, _ ->
-//            // 1. 날짜 형식 맞추기
-//            selectedDate = String.format("%04d-%02d-%02d", date.year, date.month, date.day)
-//            findViewById<TextView>(R.id.dateText).text = "${date.month}월 ${date.day}일"
-//
-//            // 2. [중요] 이전 데코레이터들을 싹 지워야 새로 클릭한 날짜에만 그림이 뜹니다.
-//            calendarView.removeDecorators()
-//
-//            // 3. 할 일 점(Dots)은 계속 보여야 하니 다시 호출
-//            updateCalendarDots()
-//
-//            // 4. 클릭한 날짜의 이미지를 가져와서 '선택 전용' 데코레이터 부착
-//            val storage = com.google.firebase.Firebase.storage
-//            val stickerRef = storage.reference.child("stickers/${auth.currentUser?.uid}/$selectedDate.png")
-//
-//            stickerRef.getBytes(1024 * 1024).addOnSuccessListener { bytes ->
-//                val originalBitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-//                val scaledBitmap = Bitmap.createScaledBitmap(originalBitmap, 128, 128, true)
-//
-//                // 클릭한 날짜(date)에만 이 스티커 데코레이터를 적용
-//                calendarView.addDecorator(StickerDecorator(date, scaledBitmap))
-//
-//                // 5. 달력 강제 새로고침 (그림이 즉시 나타나게 함)
-//                calendarView.invalidateDecorators()
-//            }.addOnFailureListener {
-//                // 그림이 없는 날은 기본 선택 원(회색 등)이 나옵니다.
-//            }
-//
-//            loadDiary(selectedDate)
-//            fetchTodosFromFirestore(recyclerView, emptyText)
-//        }
-
         // 2. + 버튼 클릭 리스너를 명확하게 설정합니다.
         addBtn.setOnClickListener {
             Log.d("CheckBtn", "버튼 클릭됨!")
@@ -393,7 +360,7 @@ class MainActivity : AppCompatActivity() {
 
         val dialog = AlertDialog.Builder(this)
             .setView(dialogView)
-            .setPositiveButton("동의 및 로그인", null) // 나중에 아래에서 재설정
+            .setPositiveButton("로그인", null)
             .setNegativeButton("취소", null)
             .create()
 
