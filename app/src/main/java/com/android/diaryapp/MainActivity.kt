@@ -37,6 +37,8 @@ import com.google.firebase.auth.auth
 import com.google.firebase.storage.storage
 import com.prolificinteractive.materialcalendarview.CalendarDay
 import com.prolificinteractive.materialcalendarview.MaterialCalendarView
+import com.prolificinteractive.materialcalendarview.format.TitleFormatter
+
 
 class MainActivity : AppCompatActivity() {
 
@@ -132,6 +134,12 @@ class MainActivity : AppCompatActivity() {
         val emptyText = findViewById<TextView>(R.id.emptyText)
 
         calendarView = findViewById(R.id.calendarView)
+        // 상단 타이틀 포맷 변경
+        calendarView.setTitleFormatter(TitleFormatter { day ->
+            "${day.year}년 ${day.month}월"
+        })
+
+
         etDiaryTitle = findViewById(R.id.etDiaryTitle)
         etDiaryContent = findViewById(R.id.etDiaryContent)
         btnSaveDiary = findViewById(R.id.btnSaveDiary)
