@@ -56,6 +56,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnWeather: Button
     private lateinit var layoutEditDeleteDiary: LinearLayout
     private lateinit var btnBackToCalendar: Button
+    private var savedDiaryBitmap: Bitmap? = null // 복구한 산타 비트맵 저장용
 
     private lateinit var btnDeleteDiary: Button
     private var selectedWeather: String = "" // 날씨 저장용 변수
@@ -457,9 +458,11 @@ class MainActivity : AppCompatActivity() {
             .whereEqualTo("userId", user.uid)
             .get()
             .addOnSuccessListener { querySnapshot ->
+                // 달력의 모든 장식을 일단 제거
                 calendarView.removeDecorators()
                 Log.d("DOT_CHECK", "찾은 총 아이템 개수: ${querySnapshot.size()}")
 
+                // 투두 리스트 점 찍기
                 // 날짜별로 그룹화 (2026-01-26 -> [아이템들], 2026-01-28 -> [아이템들])
                 val groupedByDate = querySnapshot.toObjects(TodoItem::class.java)
                     .filter { !it.done } // 완료 안 된 것만
@@ -481,7 +484,8 @@ class MainActivity : AppCompatActivity() {
                         Log.e("DOT_CHECK", "날짜 처리 오류: ${e.message}")
                     }
                 }
-                calendarView.invalidate()
+                updateCalendarStickers() // 지워진 스티커 다시 그리기
+                calendarView.invalidate() // 달력 새로고침
             }
             .addOnFailureListener { e ->
                 Log.e("DOT_CHECK", "조회 실패: ${e.message}")
@@ -699,6 +703,9 @@ class MainActivity : AppCompatActivity() {
             recyclerView.visibility = View.VISIBLE
             adapter.notifyDataSetChanged()
         }
+
+        // 만약 selectedDate에 해당하는 이미지가 있다면 다시 그려주기
+        loadStickerForDate(selectedDate)
     }
 
     private fun showAddTodoDialog(
