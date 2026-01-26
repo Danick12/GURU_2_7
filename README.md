@@ -95,7 +95,6 @@ Firestore (Metadata Save)
   ↓
 Android Client Rendering
 ```
----
 
 ### AI 연동 구조
 
@@ -134,7 +133,15 @@ Android Client Rendering
 - 구여빈  
 - 김가연
 ---
-# 실행 시 주의사항
-아래 파일들을 각각 다운로드하여 overwite 할 것.
-- debug.keystore
-- google-services.json
+# 정상 작동 되지 않는 경우 Guide
+Github에 업로드 되어있는 파일들 경로와 일치하는지 확인할 것.
+
+구글 로그인이 안되는 경우(로그인 뿐만 아닌 실행은 되나 정상 작동하지 않을 때도 진행)
+- debug.keystore, google-services.json 파일들을 각각 다운로드하여 overwite 할 것.
+
+코드 및 구조 상 문제가 없는데 정상 작동하지 않는 경우
+- Android Studio 기준으로 Build -> Clean Project 클릭 후 Build -> Assemble Project 클릭. (기존 빌드 삭제 후 재빌드)
+
+애뮬레이터가 검은색으로 나오거나 앱 화면이 안바뀌는 경우.
+- 애뮬레이터 삭제 후 재생성 또는 
+- 애뮬레이터 초기화 진행 (애뮬레이터 wipe data 클릭)
