@@ -701,7 +701,6 @@ class MainActivity : AppCompatActivity() {
 
         stickerRef.downloadUrl.addOnSuccessListener { uri ->
             ivDiaryImage.visibility = View.VISIBLE
-
             Glide.with(this)
                 .asBitmap() // 캐싱을 위해 비트맵으로 로드
                 .load(uri)
@@ -710,12 +709,15 @@ class MainActivity : AppCompatActivity() {
                 .skipMemoryCache(false)
                 .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.ALL)
                 .into(object : com.bumptech.glide.request.target.CustomTarget<Bitmap>() {
-                    // 1. 이미지가 성공적으로 로드되었을 때
+                    // 이미지가 성공적으로 로드되었을 때
                     override fun onResourceReady(resource: Bitmap, transition: com.bumptech.glide.request.transition.Transition<in Bitmap>?) {
                         cachedBitmap = resource
                         cachedDate = selectedDate
                         ivDiaryImage.setImageBitmap(resource)
                         Log.d("FirebaseStorage", "캐시 저장 및 표시 완료")
+
+                        // 달력 스티커도 다시 그리기
+                        updateCalendarStickers()
                     }
 
                     override fun onLoadCleared(placeholder: android.graphics.drawable.Drawable?) {
