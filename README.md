@@ -28,15 +28,15 @@ Canvas Day(캔버스 데이)는
 
 ### 1) TODO LIST (Planner)
 
-📂 카테고리 시스템
+카테고리 시스템
 - 업무 / 공부 / 운동 등 카테고리 분류
 - 색상 기반 시각적 직관성 제공
 
-📅 캘린더 연동
+캘린더 연동
 - 일정이 있는 날짜에 Dot 표시
 - 한 달 스케줄 구조를 한눈에 파악 가능
 
-📊 진행률 시각화
+진행률 시각화
 - 완료 항목 체크 시 자동 시각 표시 제거
 - 일정 관리의 성취감 강화
 
@@ -44,12 +44,12 @@ Canvas Day(캔버스 데이)는
 
 ### 2) AI 그림 일기 (Recorder)
 
-🎨 AI 이미지 생성
+AI 이미지 생성
 - Google Gemini 기반 이미지 생성
 - 텍스트 기반 하루 기록 → 세상에 하나뿐인 그림 생성
 - 하루를 하나의 “작품”으로 시각화
 
-💬 AI 공감 코멘트
+AI 공감 코멘트
 - 작성된 일기를 AI가 분석
 - 감정 기반 공감·격려 메시지 생성
 - 단순 기록 앱이 아닌 정서적 동반자(Companion) 역할
@@ -58,17 +58,17 @@ Canvas Day(캔버스 데이)는
 
 ## 3. 시스템 아키텍처 (Tech Stack)
 
-### 📱 Client
+### Client
 - Android (Kotlin)
 - Material Design
 - MaterialCalendarView
 
-### ☁️ Cloud
+### Cloud
 - Firebase Authentication (Google Login)
 - Firebase Firestore (데이터 저장)
 - Firebase Storage (이미지 저장)
 
-### 🤖 AI
+### AI
 - Google Gemini API
   - 텍스트 분석
   - 이미지 생성
@@ -97,7 +97,7 @@ Android Client Rendering
 ```
 ---
 
-### 🧠 AI 연동 구조
+### AI 연동 구조
 
 1. 사용자 일기 입력  
 2. 텍스트 감정 분석  
@@ -124,7 +124,7 @@ Android Client Rendering
 
 ---
 
-## 👥 Team
+## Team
 
 **2025 겨울방학 Guru2**  
 **A팀 7조 (럭키조)**
@@ -132,4 +132,9 @@ Android Client Rendering
 - 서다인  
 - 강민승  
 - 구여빈  
-- 김가연  
+- 김가연
+---
+# 실행 시 주의사항
+아래 파일들을 각각 다운로드하여 overwite 할 것.
+- debug.keystore
+- google-services.json
