@@ -52,4 +52,6 @@
         android:layout_height="match_parent"
         android:layout_gravity="start"
         app:headerLayout="@layout/nav_header"
-        app:menu="@menu/activity_main_drawer" /> </androidx.drawerlayout.widget.DrawerLayout>
+        app:menu="@menu/activity_main_drawer"
+        android:foreground="?attr/selectableItemBackground"/>
+</androidx.drawerlayout.widget.DrawerLayout>

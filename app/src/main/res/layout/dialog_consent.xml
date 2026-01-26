@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="[Canvas Day 서비스 이용 동의]"
+        android:textStyle="bold"
+        android:textSize="16sp"
+        android:textColor="#141432"/>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:text="1. 수집 항목: 구글 계정 이름, 이메일, 프로필 사진\n2. 이용 목적: 사용자 식별 및 일기/일정 데이터 저장\n3. 보관 기간: 서비스 탈퇴 시까지"
+        android:textSize="14sp" />
+
+    <CheckBox
+        android:id="@+id/cbConsent"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="15dp"
+        android:text="개인정보 수집 및 이용에 동의합니다. (필수)"
+        android:textSize="13sp" />
+</LinearLayout>

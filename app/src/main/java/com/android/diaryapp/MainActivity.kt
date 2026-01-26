@@ -203,7 +203,11 @@ class MainActivity : AppCompatActivity() {
         btnLogin = headerView.findViewById(R.id.btnGoogleLogin)
         btnLogout = headerView.findViewById(R.id.btnLogout)
 
-        btnLogin.setOnClickListener { signIn(); drawerLayout.closeDrawer(GravityCompat.START) }
+        // 바로 로그인 되지 않고, 개인정보수집 동의 받기
+        btnLogin.setOnClickListener {
+            showPrivacyConsentDialog()
+            drawerLayout.closeDrawer(GravityCompat.START)
+        }
         btnLogout.setOnClickListener {
             auth.signOut()
             googleSignInClient.signOut().addOnCompleteListener {
@@ -218,9 +222,11 @@ class MainActivity : AppCompatActivity() {
                     .setTitle("Canvas Day 설명")
                     .setMessage("🎨 Canvas Day는 당신의 하루를 기록하는 특별한 공간입니다.\n\n✅ 캘린더를 통해 일정을 관리하세요.\n✅ 그날의 소중한 감정을 일기로 남길 수 있습니다.\n✅ 구글 로그인을 통해 안전하게 데이터를 보관하세요.")
                     .setPositiveButton("확인", null).show()
+
+                menuItem.isChecked = false
             }
             drawerLayout.closeDrawer(GravityCompat.START)
-            true
+            false
         }
 
         tabLayout.addTab(tabLayout.newTab().setText("일정"))
@@ -377,6 +383,35 @@ class MainActivity : AppCompatActivity() {
 
         Log.d("StickerCheck", "로그인 확인됨, 스티커 로드 시작")
         updateCalendarStickers() // 함수 호출!
+    }
+
+    // 동의 다이얼로그 함수
+    private fun showPrivacyConsentDialog() {
+        val inflater = layoutInflater
+        val dialogView = inflater.inflate(R.layout.dialog_consent, null)
+        val cbConsent = dialogView.findViewById<CheckBox>(R.id.cbConsent)
+
+        val dialog = AlertDialog.Builder(this)
+            .setView(dialogView)
+            .setPositiveButton("동의 및 로그인", null) // 나중에 아래에서 재설정
+            .setNegativeButton("취소", null)
+            .create()
+
+        dialog.setOnShowListener {
+            val posButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+            posButton.isEnabled = false // 처음엔 버튼 비활성화
+
+            // 체크박스 상태에 따라 버튼 활성화/비활성화
+            cbConsent.setOnCheckedChangeListener { _, isChecked ->
+                posButton.isEnabled = isChecked
+            }
+
+            posButton.setOnClickListener {
+                signIn() // 이제 여기서 로그인 실행!
+                dialog.dismiss()
+            }
+        }
+        dialog.show()
     }
 
     private fun signIn() {
@@ -555,6 +590,19 @@ class MainActivity : AppCompatActivity() {
                         tvAiComment.visibility = View.VISIBLE
                         tvAiComment.text = "⭐ Canvas Day의 편지:\n$aiComment"
                     } else {
+                        etDiaryTitle.setText("")
+                        etDiaryContent.setText("")
+
+                        // 1. 텍스트 입력창 활성화
+                        etDiaryTitle.isFocusableInTouchMode = true
+                        etDiaryContent.isFocusableInTouchMode = true
+
+                        // 2. 날씨 버튼 다시 활성화
+                        selectedWeather = ""
+                        btnWeather.text = "날씨"
+                        btnWeather.isClickable = true    // 다시 클릭 가능하게!
+                        btnWeather.isFocusable = true     // 포커스 가능하게!
+
                         // 코멘트가 아직 없는데 재시도 횟수가 남았다면 (최대 6번 시도)
                         if (retryCount < 6) {
                             tvAiComment.visibility = View.VISIBLE
@@ -582,10 +630,9 @@ class MainActivity : AppCompatActivity() {
                     selectedWeather = ""
                     btnWeather.text = "날씨 정보"
 
-                    // ✅ 여기 추가
                     btnWeather.isClickable = true
                     btnWeather.isFocusable = true
-                    btnWeather.isEnabled = true   // ⭐ 이것도 같이
+                    btnWeather.isEnabled = true
 
                     tvAiComment.visibility = View.GONE
 
