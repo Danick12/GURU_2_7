@@ -743,18 +743,35 @@ class MainActivity : AppCompatActivity() {
             editTime.isFocusable = false
             editTime.setOnClickListener {
                 val dialogView = layoutInflater.inflate(R.layout.dialog_time_picker, null)
-                val hp = dialogView.findViewById<NumberPicker>(R.id.hourPicker).apply { minValue=0; maxValue=23 }
-                val mp = dialogView.findViewById<NumberPicker>(R.id.minutePicker).apply { minValue=0; maxValue=59 }
+
+                val hp = dialogView.findViewById<NumberPicker>(R.id.hourPicker).apply {
+                    minValue = 0
+                    maxValue = 23
+                    setFormatter { String.format("%02d", it) }   // ✅ 추가
+                }
+
+                val mp = dialogView.findViewById<NumberPicker>(R.id.minutePicker).apply {
+                    minValue = 0
+                    maxValue = 59
+                    setFormatter { String.format("%02d", it) }   // ✅ 추가
+                }
 
                 // 수정 모드라면 기존 시간으로 피커 초기화
                 if (!editTime.text.isNullOrEmpty()) {
                     val split = editTime.text.toString().split(":")
-                    hp.value = split[0].toInt(); mp.value = split[1].toInt()
+                    hp.value = split[0].toInt()
+                    mp.value = split[1].toInt()
                 }
 
-                AlertDialog.Builder(this).setTitle("시간 선택").setView(dialogView)
-                    .setPositiveButton("확인") { _, _ -> editTime.setText(String.format("%02d:%02d", hp.value, mp.value)) }.show()
+                AlertDialog.Builder(this)
+                    .setTitle("시간 선택")
+                    .setView(dialogView)
+                    .setPositiveButton("확인") { _, _ ->
+                        editTime.setText(String.format("%02d:%02d", hp.value, mp.value))
+                    }
+                    .show()
             }
+
 
             categorySpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
                 override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) {
