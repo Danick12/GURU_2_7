@@ -135,11 +135,23 @@ class MainActivity : AppCompatActivity() {
         val emptyText = findViewById<TextView>(R.id.emptyText)
 
         calendarView = findViewById(R.id.calendarView)
+        calendarView.setTopbarVisible(false)
+
+        val calendarTitleView = findViewById<TextView>(R.id.calendarTitleView)
+
+        calendarView.setOnMonthChangedListener { _, date ->
+            calendarTitleView.text = "${date.year}년 ${date.month}월"
+        }
+
+        calendarTitleView.setOnClickListener {
+            Log.d("TITLE_CLICK", "타이틀 클릭됨")
+            showYearMonthGridPicker()
+        }
+
         // 상단 타이틀 포맷 변경
         calendarView.setTitleFormatter(TitleFormatter { day ->
             "${day.year}년 ${day.month}월"
         })
-
 
         etDiaryTitle = findViewById(R.id.etDiaryTitle)
         etDiaryContent = findViewById(R.id.etDiaryContent)
@@ -850,4 +862,75 @@ class MainActivity : AppCompatActivity() {
                 Toast.makeText(this, "수정되었습니다.", Toast.LENGTH_SHORT).show()
             }
     }
+    private fun showYearMonthGridPicker() {
+        val dialogView = layoutInflater.inflate(R.layout.dialog_year_month_grid, null)
+
+        val yearPicker = dialogView.findViewById<NumberPicker>(R.id.yearPicker)
+        val monthGrid = dialogView.findViewById<GridLayout>(R.id.monthGrid)
+
+        val current = calendarView.currentDate
+
+        // 연도 설정
+        yearPicker.minValue = 2000
+        yearPicker.maxValue = 2100
+        yearPicker.value = current.year
+
+        monthGrid.removeAllViews()
+
+        var selectedMonthView: TextView? = null   // ⭐ 선택 상태 추적
+
+        // 월 버튼 생성
+        for (m in 1..12) {
+            val btn = TextView(this).apply {
+                text = "${m}월"
+                textSize = 15f
+                gravity = android.view.Gravity.CENTER
+                setPadding(24, 24, 24, 24)
+
+                // 기본 스타일
+                setBackgroundResource(R.drawable.month_btn_bg)
+                setTextColor(resources.getColor(android.R.color.black))
+
+                layoutParams = GridLayout.LayoutParams().apply {
+                    width = 0
+                    columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
+                    setMargins(12, 12, 12, 12)
+                }
+
+                // 현재 월 초기 선택
+                if (m == current.month) {
+                    setBackgroundResource(R.drawable.month_btn_selected_bg)
+                    setTextColor(resources.getColor(android.R.color.white))
+                    selectedMonthView = this
+                }
+
+                setOnClickListener {
+                    // 🔥 이전 선택 해제
+                    selectedMonthView?.apply {
+                        setBackgroundResource(R.drawable.month_btn_bg)
+                        setTextColor(resources.getColor(android.R.color.black))
+                    }
+
+                    // 🔥 현재 선택 강조
+                    setBackgroundResource(R.drawable.month_btn_selected_bg)
+                    setTextColor(resources.getColor(android.R.color.white))
+                    selectedMonthView = this
+
+                    val y = yearPicker.value
+                    val target = CalendarDay.from(y, m, 1)
+                    calendarView.setCurrentDate(target, true)
+                }
+            }
+
+            monthGrid.addView(btn)
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle("연 / 월 선택")
+            .setView(dialogView)
+            .setNegativeButton("닫기", null)
+            .show()
+    }
+
+
 }
