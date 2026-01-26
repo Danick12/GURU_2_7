@@ -58,7 +58,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnWeather: Button
     private lateinit var layoutEditDeleteDiary: LinearLayout
     private lateinit var btnBackToCalendar: Button
-    private var savedDiaryBitmap: Bitmap? = null // 복구한 산타 비트맵 저장용
+
+    // 1. 이미지 로드 함수 정의
+    private var cachedBitmap: Bitmap? = null
+    private var cachedDate: String = ""
+    private var cachedSticker: Bitmap? = null
 
     private lateinit var btnDeleteDiary: Button
     private var selectedWeather: String = "" // 날씨 저장용 변수
@@ -673,44 +677,53 @@ class MainActivity : AppCompatActivity() {
             }
     }
 
-    // 1. 이미지 로드 함수 정의
     private fun loadStickerForDate(selectedDate: String, retryCount: Int = 0) {
-        // 로그인 확인
-        val userUid = Firebase.auth.currentUser?.uid
-        // XML에서 정의한 ImageView를 직접 찾아옵니다.
         val ivDiaryImage = findViewById<ImageView>(R.id.ivDiaryImage)
 
-        if (userUid != null) {
-            val storage = Firebase.storage //스토리지 경로 설정
-            val stickerRef = storage.reference.child("stickers/$userUid/$selectedDate.png")
+        // 만약 현재 메모리에 같은 날짜의 이미지가 있다면 즉시 표시!
+        // 인터넷 연결(stickerRef) 전에 메모리부터 확인
+        if (cachedDate == selectedDate && cachedBitmap != null) {
+            ivDiaryImage.visibility = View.VISIBLE
+            ivDiaryImage.setImageBitmap(cachedBitmap)
+            Log.d("FirebaseStorage", "인터넷 안 거치고 메모리에서 즉시 표시!")
+            return // 인터넷 요청을 아예 안 하므로 '로딩 구간'이 사라집니다.
+        }
 
-            stickerRef.downloadUrl.addOnSuccessListener { uri ->
-                // 성공 시 이미지 뷰를 보이게 하고 Glide로 로드
-                ivDiaryImage.visibility = View.VISIBLE
-                Glide.with(this)
-                    .load(uri)
-                    .placeholder(R.drawable.main_logo)
-                    .skipMemoryCache(true) // 메모리 캐시 건너뛰기
-                    .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.NONE) // 디스크 캐시 안함
-                    .into(ivDiaryImage)
-                Log.d("FirebaseStorage", "AI 생성 이미지 로드 성공: $selectedDate")
-            }.addOnFailureListener { e ->
-                // 생성 중이라서 아직 파일이 없을 경우 (최대 5번, 10초 간격으로 재시도)
-                if (retryCount < 5) {
-                    Log.d("FirebaseStorage", "그림 생성 대기 중... (${retryCount + 1}/5)")
+        val userUid = Firebase.auth.currentUser?.uid ?: return
+        val storage = Firebase.storage
+        val stickerRef = storage.reference.child("stickers/$userUid/$selectedDate.png")
 
-                    // 10초 뒤에 다시 이 함수를 호출합니다.
-                    ivDiaryImage.postDelayed({
-                        loadStickerForDate(selectedDate, retryCount + 1)
-                    }, 10000) // 10초 대기
-                } else {
-                    // 여러 번 시도했는데도 없으면 정말 없는 것으로 판단하고 숨김
-                    Log.e("FirebaseStorage", "이미지 로드 최종 실패: ${e.message}")
-                    ivDiaryImage.visibility = View.GONE
-                }
+        stickerRef.downloadUrl.addOnSuccessListener { uri ->
+            ivDiaryImage.visibility = View.VISIBLE
+
+            Glide.with(this)
+                .asBitmap() // 캐싱을 위해 비트맵으로 로드
+                .load(uri)
+                .placeholder(R.drawable.main_logo)
+                // 3. [수정] 캐시 기능을 켭니다 (true -> false)
+                .skipMemoryCache(false)
+                .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.ALL)
+                .into(object : com.bumptech.glide.request.target.CustomTarget<Bitmap>() {
+                    // 1. 이미지가 성공적으로 로드되었을 때
+                    override fun onResourceReady(resource: Bitmap, transition: com.bumptech.glide.request.transition.Transition<in Bitmap>?) {
+                        cachedBitmap = resource
+                        cachedDate = selectedDate
+                        ivDiaryImage.setImageBitmap(resource)
+                        Log.d("FirebaseStorage", "캐시 저장 및 표시 완료")
+                    }
+
+                    override fun onLoadCleared(placeholder: android.graphics.drawable.Drawable?) {
+                        // 이미지가 취소되거나 뷰가 재사용될 때 처리
+                        ivDiaryImage.setImageDrawable(placeholder)
+                    }
+                })
+        }.addOnFailureListener { e ->
+            if (retryCount < 5) {
+                ivDiaryImage.postDelayed({ loadStickerForDate(selectedDate, retryCount + 1) }, 10000)
+            } else {
+                ivDiaryImage.visibility = View.GONE
+                cachedBitmap = null // 실패하면 캐시 비우기
             }
-        } else {
-            ivDiaryImage.visibility = View.GONE
         }
     }
 
@@ -928,7 +941,7 @@ class MainActivity : AppCompatActivity() {
         AlertDialog.Builder(this)
             .setTitle("연 / 월 선택")
             .setView(dialogView)
-            .setNegativeButton("닫기", null)
+            .setNegativeButton("확인", null)
             .show()
     }
 
