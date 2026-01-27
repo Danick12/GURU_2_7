@@ -1,21 +1,25 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    //애플리케이션 전반 설정 영역 - 앱의 아이콘, 테마, 백업 정책, 진입 Activity 등을 정의
     <application
-        android:allowBackup="true"
-        android:dataExtractionRules="@xml/data_extraction_rules"
-        android:fullBackupContent="@xml/backup_rules"
-        android:icon="@mipmap/ic_launcher"
-        android:label="@string/app_name"
-        android:roundIcon="@mipmap/ic_launcher_round"
+        android:allowBackup="true" //사용자 데이터 백업 허용
+        android:dataExtractionRules="@xml/data_extraction_rules" 
+        android:fullBackupContent="@xml/backup_rules" 
+        android:icon="@mipmap/ic_launcher" //앱 기본 아이콘
+        android:label="@string/app_name" //앱 이름
+        android:roundIcon="@mipmap/ic_launcher_round" //원형 아이콘 지원 기기용 아이콘
         android:supportsRtl="true"
-        android:theme="@style/Theme.DiaryApp">
-
+        android:theme="@style/Theme.DiaryApp" //앱 전체에 적용되는 기본 테마 
+        >
+        //메인 액티비티
         <activity
             android:name=".MainActivity"
-            android:exported="true"> <intent-filter>
-            <action android:name="android.intent.action.MAIN"/>
-            <category android:name="android.intent.category.LAUNCHER"/>
+            android:exported="true"> 
+        //앱 시작(Activity 진입점) 설정
+        <intent-filter>  
+            <action android:name="android.intent.action.MAIN"/> //메인 진입 액션
+            <category android:name="android.intent.category.LAUNCHER"/> //런처(홈 화면)에 아이콘 생성
         </intent-filter>
         </activity>
 
