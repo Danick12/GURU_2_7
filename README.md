@@ -137,7 +137,8 @@ Android Client Rendering
 Email: guru7lucky7@gmail.com
 Password: guru0126!
 - Viewer로 등록해둔 계정입니다. Storage 및 Firestore Database에서 관리 중인 데이터를 확인해 보실 수 있습니다.
-
+- https://console.firebase.google.com/u/3/project/diaryapp-6b9e1/authentication/users
+---
 # 정상 작동 되지 않는 경우 Guide
 Github에 업로드 되어있는 파일들 경로와 일치하는지 확인할 것.
 
