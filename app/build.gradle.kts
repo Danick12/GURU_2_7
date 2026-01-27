@@ -9,7 +9,7 @@ plugins {
 
 android {
     // 서명 설정
-    signingConfigs 
+    signingConfigs {
         // 디버그 빌드용 기본 서명 키 설정 -> 개발 단계에서 안정적인 실행 및 테스트를 위해 강제 지정
         getByName("debug") { 
             storeFile = file("debug.keystore")
