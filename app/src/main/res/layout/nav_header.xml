@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 사이드바 영역 중 사용자 프로필 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -8,6 +9,7 @@
     android:padding="16dp"
     android:theme="@style/ThemeOverlay.AppCompat.Dark">
 
+    <!-- 사용자 프로필 사진(로그인/미로그인에 따른 차이 존재) -->
     <ImageView
         android:id="@+id/ivUserProfile"
         android:layout_width="64dp"
@@ -15,7 +17,7 @@
         android:layout_marginTop="20dp"
         android:src="@mipmap/ic_launcher_round" />
 
-
+    <!-- 미로그인 시 사용자에게 보일 text, 로그인하면 사용자 이름 -->
     <TextView
         android:id="@+id/tvUserName"
         android:layout_width="match_parent"
@@ -25,6 +27,7 @@
         android:textColor="#000000"
         android:textAppearance="@style/TextAppearance.AppCompat.Body1" />
 
+    <!-- 로그인 시 사용자 이메일 -->
     <TextView
         android:id="@+id/tvUserEmail"
         android:layout_width="match_parent"
@@ -33,6 +36,7 @@
         android:textColor="#333333"
         android:textSize="12sp" />
 
+    <!-- 비로그인 시 누르면 개인정보이용 동의 후 로그인 진행 -->
     <Button
         android:id="@+id/btnGoogleLogin"
         android:layout_width="match_parent"
@@ -42,6 +46,7 @@
         android:backgroundTint="#141432"
         android:textColor="#FFFFFF"/>
 
+    <!-- 비로그인 시 gone으로 보이지 않다가 로그인 하면 보일 로그아웃 버튼 -->
     <Button
         android:id="@+id/btnLogout"
         android:layout_width="match_parent"

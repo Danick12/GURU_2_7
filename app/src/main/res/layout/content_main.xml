@@ -1,17 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 메인 화면(달력, 일정, 일기) -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
+    <!-- 로그인 상태에서 보이는 화면 -->
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/mainContentLayout"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         tools:showIn="@layout/activity_main">
 
-        <!-- 커스텀 캘린더 타이틀 -->
+        <!-- 달력 제목 형식 지정 -->
         <TextView
             android:id="@+id/calendarTitleView"
             android:layout_width="0dp"
@@ -25,6 +27,7 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"/>
 
+        <!-- 달력 내부에서 날짜 선택 가능 영역 -->
         <com.prolificinteractive.materialcalendarview.MaterialCalendarView
             android:id="@+id/calendarView"
             android:layout_width="0dp"
@@ -49,6 +52,7 @@
             app:layout_constraintTop_toBottomOf="@id/calendarView"
             app:layout_constraintBottom_toTopOf="@+id/tabLayout"/>
 
+        <!-- 일정과 일기를 전환하는 지점 -->
         <com.google.android.material.tabs.TabLayout
             android:id="@+id/tabLayout"
             android:layout_width="match_parent"
@@ -93,6 +97,7 @@
                 app:layout_constraintEnd_toEndOf="parent" />
         </androidx.constraintlayout.widget.ConstraintLayout>
 
+        <!-- 일기 내용이 긴 경우 스크롤 가능하도록 -->
         <androidx.core.widget.NestedScrollView
             android:id="@+id/layoutDiary"
             android:layout_width="match_parent"
@@ -109,6 +114,7 @@
                 android:orientation="vertical"
                 android:padding="12dp">
 
+                <!-- 일기 작성 공간(제목, 날씨) -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -121,6 +127,7 @@
 
                 <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#CCCCCC" android:layout_marginVertical="8dp"/>
 
+                <!-- AI가 생성해준 그림이 나타날 위치 -->
                 <ImageView
                     android:id="@+id/ivDiaryImage"
                     android:layout_width="match_parent"
@@ -131,6 +138,7 @@
                     android:src="@drawable/main_logo"
                     android:visibility="gone" />
 
+                <!-- 사용자의 일기 작성 공간(일기 내용) -->
                 <EditText
                     android:id="@+id/etDiaryContent"
                     android:layout_width="match_parent"
@@ -142,6 +150,7 @@
                     android:lineSpacingExtra="10dp"
                     android:background="@null" />
 
+                <!-- AI의 답글 위치 -->
                 <TextView
                     android:id="@+id/tvAiComment"
                     android:layout_width="match_parent"
@@ -156,6 +165,7 @@
                     android:text="⭐ Canvas Day의 편지가 여기에 표시됩니다."
                     android:visibility="gone" />
 
+                <!-- 처음 일기 작성시 보이는 버튼(저장) -->
                 <Button
                     android:id="@+id/btnSaveDiary"
                     android:layout_width="match_parent"
@@ -165,8 +175,9 @@
                     android:backgroundTint="#141432"
                     android:textColor="#FFFFFF" />
 
+                <!-- 작성된 일기를 다시 볼 때 사용할 버튼(달력 탭으로 돌아가기/삭제) -->
                 <LinearLayout
-                    android:id="@+id/layoutEditDeleteDiary"
+                    android:id="@+id/layoutBackDeleteDiary"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
@@ -196,6 +207,8 @@
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
     </androidx.constraintlayout.widget.ConstraintLayout>
+
+    <!-- 미로그인 상태에서 보여줄 화면 -->
     <LinearLayout
         android:id="@+id/loginPlaceholder"
         android:layout_width="match_parent"

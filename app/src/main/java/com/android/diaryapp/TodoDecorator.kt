@@ -17,7 +17,7 @@ class TodoDecorator(
     override fun decorate(view: DayViewFacade) {
         if (colors.isNotEmpty()) {
             // 중복 색상 제거 후 최대 3개까지만 가져옵니다.
-            val displayColors = colors.distinct().take(3).toIntArray()
+            val displayColors = colors.take(3).toIntArray()
 
             // 우리가 만든 CustomMultipleDotSpan을 적용합니다.
             view.addSpan(CustomMultipleDotSpan(8f, displayColors))

@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 앱의 전체 틀 -->
 <androidx.drawerlayout.widget.DrawerLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -7,6 +8,7 @@
     android:layout_height="match_parent"
     android:fitsSystemWindows="true">
 
+    <!-- 상단바 및 메인화면 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -18,6 +20,7 @@
             android:layout_height="45dp"
             android:background="#141432">
 
+            <!-- 상단바 -->
             <androidx.appcompat.widget.Toolbar
                 android:id="@+id/toolbar"
                 android:layout_width="match_parent"
@@ -30,6 +33,7 @@
                 app:title=""
                 app:titleTextColor="@android:color/transparent" />
 
+            <!-- 상단 바 가운데 로고 -->
             <ImageView
                 android:id="@+id/toolbar_logo"
                 android:layout_width="183dp"
@@ -40,12 +44,12 @@
                 android:src="@drawable/top_logo" />
         </FrameLayout>
 
-
+        <!-- 메인화면(캘린더) -->
         <include layout="@layout/content_main" />
 
     </LinearLayout>
 
-
+    <!-- 네비게이션 바(회원 정보 및 로그인/로그아웃 버튼) -->
     <com.google.android.material.navigation.NavigationView
         android:id="@+id/nav_view"
         android:layout_width="wrap_content"
