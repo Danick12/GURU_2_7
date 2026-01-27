@@ -1,21 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--할 일 목록에서 각 항목이 어떻게 보일지 정의-->
+<!--가장 왼쪽 (`View`)**: 카테고리(업무, 운동 등)를 색깔로 구분하는 포인트 벽지 같은 역할-->
+<!--중간 (`CheckBox`)**: 사용자가 완료했는지 체크하는 버튼-->
+<!--오른쪽 (`LinearLayout`)**: 제목과 시간을 위아래로 예쁘게 정렬해 준다.-->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:orientation="horizontal"
     android:padding="12dp"
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
 
+    <!-- 카테고리 색상 바 -->
     <View
         android:id="@+id/categoryColorView"
         android:layout_width="6dp"
         android:layout_height="match_parent"
         android:background="#FF0000"/>
 
+    <!-- 완료 체크 박스 -->
     <CheckBox
         android:id="@+id/checkBox"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"/>
 
+    <!-- 텍스트 영역 컨테이너 -->
     <LinearLayout
         android:orientation="vertical"
         android:layout_marginStart="8dp"
@@ -23,12 +30,14 @@
         android:layout_height="wrap_content"
         android:layout_weight="1">
 
+        <!-- 할 일 제목 -->
         <TextView
             android:id="@+id/todoTitle"
             android:textSize="15sp"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"/>
 
+        <!-- 할 일 시간 -->
         <TextView
             android:id="@+id/todoTime"
             android:textSize="12sp"

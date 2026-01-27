@@ -5,11 +5,13 @@
     android:orientation="horizontal"
     android:padding="20dp">
 
+    <!-- 시간 선택용 NumberPicker -->
     <NumberPicker
         android:id="@+id/hourPicker"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content" />
 
+    <!-- 시간과 분 사이의 구분자 ":" 텍스트 -->
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -18,6 +20,7 @@
         android:layout_gravity="center_vertical"
         android:paddingHorizontal="5dp"/>
 
+    <!-- 분 선택용 NumberPicker -->
     <NumberPicker
         android:id="@+id/minutePicker"
         android:layout_width="wrap_content"

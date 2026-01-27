@@ -5,6 +5,7 @@
     android:orientation="vertical"
     android:padding="20dp">
 
+    <!-- 서비스 이용 동의 제목 텍스트 -->
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -13,6 +14,7 @@
         android:textSize="16sp"
         android:textColor="#141432"/>
 
+    <!-- 개인정보 수집·이용 안내 설명 텍스트 -->
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -20,6 +22,7 @@
         android:text="1. 수집 항목: 구글 계정 이름, 이메일, 프로필 사진\n2. 이용 목적: 사용자 식별 및 일기/일정 데이터 저장\n3. 보관 기간: 서비스 탈퇴 시까지"
         android:textSize="14sp" />
 
+    <!-- 개인정보 수집 및 이용 동의 체크박스 -->
     <CheckBox
         android:id="@+id/cbConsent"
         android:layout_width="match_parent"
